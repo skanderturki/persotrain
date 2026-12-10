@@ -22,8 +22,9 @@ def t(seconds):
     return np.arange(int(RATE * seconds)) / RATE
 
 
-def strike(length=2.6, f0=1180.0):
-    """One hit on a brass ring bell: inharmonic partials with long decays."""
+def strike(length=1.0, f0=1180.0, ring=0.35):
+    """One hit on a brass ring bell: inharmonic partials. [ring] scales how
+    long it rings; the end is faded out so it stops cleanly."""
     x = t(length)
     # (frequency ratio, amplitude, decay time in s)
     partials = [
@@ -42,13 +43,14 @@ def strike(length=2.6, f0=1180.0):
     for ratio, amp, decay in partials:
         f = f0 * ratio
         beat = 1 + 0.004 * np.sin(2 * np.pi * 3.1 * x)  # slight shimmer
-        y += amp * np.exp(-x / decay) * np.sin(2 * np.pi * f * x * beat
+        y += amp * np.exp(-x / (decay * ring)) * np.sin(2 * np.pi * f * x * beat
                                                + rng.uniform(0, 2 * np.pi))
     # metallic attack transient
     click = rng.normal(0, 1, len(x)) * np.exp(-x / 0.004) * 0.6
     y += click
     attack = np.minimum(1, x / 0.002)
-    return y * attack
+    fade = np.minimum(1, (length - x) / 0.15)
+    return y * attack * fade
 
 
 def place(total, events):
@@ -89,9 +91,9 @@ def save(name, y, peak=0.9):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    save("bell_start.wav", strike(2.6))
-    s = strike(2.0)
-    save("bell_end.wav", place(2.8, [(0.0, s), (0.32, s), (0.64, s)]))
+    save("bell_start.wav", strike(1.0))
+    s = strike(0.9)
+    save("bell_end.wav", place(1.5, [(0.0, s), (0.3, s), (0.6, s)]))
     save("clapper.wav", place(0.4, [(0.0, clack()), (0.18, clack())]))
     save("beep.wav", beep())
 
