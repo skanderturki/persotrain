@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'app_lock.dart';
 import 'boxing_page.dart';
 import 'gym_page.dart';
 import 'weight_page.dart';
 
 void main() => runApp(const PersoTrainApp());
 
-class PersoTrainApp extends StatelessWidget {
+class PersoTrainApp extends StatefulWidget {
   const PersoTrainApp({super.key});
+
+  @override
+  State<PersoTrainApp> createState() => _PersoTrainAppState();
+}
+
+class _PersoTrainAppState extends State<PersoTrainApp>
+    with WidgetsBindingObserver {
+  final _lock = AppLock();
 
   ThemeData _theme(Brightness b) => ThemeData(
     useMaterial3: true,
@@ -21,13 +30,67 @@ class PersoTrainApp extends StatelessWidget {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // Registered before MaterialApp's own observer, so while locked the
+    // back button is swallowed here instead of popping screens underneath.
+    WidgetsBinding.instance.addObserver(this);
+    _lock.load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _lock.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        _lock.wentToBackground();
+      case AppLifecycleState.resumed:
+        _lock.cameBack();
+      default:
+    }
+  }
+
+  @override
+  Future<bool> didPopRoute() async => !_lock.unlocked;
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PersoTrain',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      home: const HomeShell(),
+    return AppLockScope(
+      lock: _lock,
+      child: ListenableBuilder(
+        listenable: _lock,
+        builder: (context, _) => MaterialApp(
+          title: 'PersoTrain',
+          debugShowCheckedModeBanner: false,
+          theme: _theme(Brightness.light),
+          darkTheme: _theme(Brightness.dark),
+          home: HomeShell(key: ValueKey(_lock.generation)),
+          // The lock sits above every screen, so a running timer keeps
+          // going underneath it.
+          builder: (context, child) => Stack(
+            children: [
+              // Hidden (not removed) while locked so nothing personal shows.
+              Offstage(offstage: !_lock.unlocked, child: child),
+              // Its own navigator gives the lock screen dialogs and tooltips.
+              if (!_lock.unlocked)
+                HeroControllerScope.none(
+                  child: Navigator(
+                    onGenerateRoute: (_) => MaterialPageRoute(
+                      builder: (_) => LockScreen(lock: _lock),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

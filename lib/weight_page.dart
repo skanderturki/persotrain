@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import 'app_lock.dart';
 import 'storage.dart';
 
 class WeightPage extends StatefulWidget {
@@ -110,6 +111,34 @@ class _WeightPageState extends State<WeightPage> {
                 builder: (_) => WeightChartPage(weights: _weights),
               ),
             ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            onSelected: (v) {
+              if (v == 'lock') AppLockScope.of(context).lockNow();
+              if (v == 'code') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ChangeCodePage()),
+                );
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'lock',
+                child: ListTile(
+                  leading: Icon(Icons.lock_outline),
+                  title: Text('Lock now'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'code',
+                child: ListTile(
+                  leading: Icon(Icons.pin_outlined),
+                  title: Text('Change unlock code'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

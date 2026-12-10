@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:persotrain/app_lock.dart';
 import 'package:persotrain/boxing.dart';
 import 'package:persotrain/exercises.dart';
 import 'package:persotrain/main.dart';
@@ -87,11 +88,88 @@ void main() {
     expect((back.rounds, back.bag), (4, false));
   });
 
-  testWidgets('app starts on weight dashboard', (tester) async {
+  test('app lock: create, unlock, wrong code, block after 5 tries', () async {
+    SharedPreferences.setMockInitialValues({});
+    final lock = AppLock();
+    await lock.load();
+    expect(lock.status, LockStatus.create);
+    await lock.setCode('2468');
+    expect(lock.unlocked, isTrue);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('lock_hash'), isNot(contains('2468')));
+
+    lock.lockNow();
+    expect(lock.tryUnlock('1111'), isFalse);
+    expect(lock.tryUnlock('2468'), isTrue);
+
+    lock.lockNow();
+    for (var i = 0; i < AppLock.maxTries; i++) {
+      lock.tryUnlock('0000');
+    }
+    expect(lock.isBlocked, isTrue);
+    expect(lock.tryUnlock('2468'), isFalse); // blocked even with the right code
+
+    // A fresh start reads the stored code and asks for it.
+    final again = AppLock();
+    await again.load();
+    expect(again.status, LockStatus.locked);
+    expect(again.tryUnlock('2468'), isTrue);
+
+    await again.eraseAll();
+    expect(again.status, LockStatus.create);
+    expect(prefs.getKeys(), isEmpty);
+  });
+
+  test('app lock: short trips to the background stay unlocked', () async {
+    SharedPreferences.setMockInitialValues({});
+    final lock = AppLock();
+    await lock.load();
+    await lock.setCode('1234');
+    lock.wentToBackground();
+    lock.cameBack();
+    expect(lock.unlocked, isTrue);
+  });
+
+  Future<void> typeCode(WidgetTester tester, String code) async {
+    for (final d in code.split('')) {
+      await tester.tap(find.text(d));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('first start asks to create a code, then shows the dashboard', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PersoTrainApp());
     await tester.pumpAndSettle();
+    expect(find.text('Create an unlock code'), findsOneWidget);
+    expect(find.byTooltip('Chart'), findsNothing);
+
+    await typeCode(tester, '1357');
+    expect(find.text('Enter it again'), findsOneWidget);
+    await typeCode(tester, '1357');
+
     expect(find.byTooltip('Chart'), findsOneWidget);
     expect(find.text('–'), findsWidgets); // empty day squares
+  });
+
+  testWidgets('wrong code keeps the app locked', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final lock = AppLock();
+    await lock.load();
+    await lock.setCode('1357');
+
+    await tester.pumpWidget(const PersoTrainApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your code'), findsOneWidget);
+    await typeCode(tester, '9999');
+    expect(find.text('Wrong code'), findsOneWidget);
+    expect(find.byTooltip('Chart'), findsNothing);
+    await typeCode(tester, '1357');
+    expect(find.byTooltip('Chart'), findsOneWidget);
   });
 }
