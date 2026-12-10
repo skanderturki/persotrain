@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'boxing_page.dart';
 import 'gym_page.dart';
 import 'weight_page.dart';
 
@@ -49,6 +50,7 @@ class _HomeShellState extends State<HomeShell> {
         children: [
           TickerMode(enabled: _index == 0, child: const WeightPage()),
           TickerMode(enabled: _index == 1, child: const GymPage()),
+          TickerMode(enabled: _index == 2, child: const BoxingPage()),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -66,6 +68,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.fitness_center_outlined),
             selectedIcon: Icon(Icons.fitness_center),
             label: 'Gym',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.sports_mma_outlined),
+            selectedIcon: Icon(Icons.sports_mma),
+            label: 'Boxing',
           ),
         ],
       ),

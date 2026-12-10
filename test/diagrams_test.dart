@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:persotrain/boxing.dart';
 import 'package:persotrain/diagrams.dart';
 import 'package:persotrain/exercises.dart';
 
@@ -23,6 +24,73 @@ void main() {
       expect(dg!.bounds.isFinite, isTrue, reason: e.name);
       expect(dg.bounds.r, greaterThan(5), reason: e.name);
     }
+  });
+
+  test('every boxing drill lays out, with and without a bag', () {
+    for (final d in boxingDrills) {
+      for (final bag in [true, false]) {
+        final dg = d.diagram(bag: bag);
+        expect(dg.bounds.isFinite, isTrue, reason: d.name);
+        expect(dg.loop, isTrue);
+      }
+    }
+  });
+
+  test('render boxing sheet', () async {
+    if (!_sheet) return;
+    const cell = 200.0;
+    const ink = DiagramInk(
+      Color(0xFF1C1C1E),
+      Color(0xFF8A8A8A),
+      Color(0xFF6E9400),
+      Colors.white,
+    );
+    // Each frame of the drill at the default view, then the second frame
+    // seen from the front and from above.
+    const cols = 7;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec);
+    final size = Size(cell * cols, cell * boxingDrills.length);
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    for (var r = 0; r < boxingDrills.length; r++) {
+      final d = boxingDrills[r];
+      final dg = d.diagram(bag: r.isEven);
+      final n = dg.frames.length;
+      final shots = <(double, double?, double?)>[
+        for (var i = 0; i < n; i++) (i / n, null, null),
+        (1 / n, 90, 8),
+        (1 / n, 20, 70),
+      ];
+      for (var c = 0; c < shots.length && c < cols; c++) {
+        final (t, yaw, pitch) = shots[c];
+        canvas.save();
+        canvas.translate(c * cell, r * cell);
+        DiagramPainter(
+          dg,
+          AlwaysStoppedAnimation(t),
+          ink,
+          yaw: yaw,
+          pitch: pitch,
+        ).paint(canvas, const Size(cell, cell));
+        canvas.restore();
+      }
+      final tp = TextPainter(
+        text: TextSpan(
+          text: d.calls,
+          style: const TextStyle(color: Colors.black, fontSize: 14),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(4, r * cell + 4));
+    }
+    final img = await rec.endRecording().toImage(
+      size.width.toInt(),
+      size.height.toInt(),
+    );
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    Directory('build/diagrams').createSync(recursive: true);
+    File('build/diagrams/Boxing.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   });
 
   test('render contact sheets', () async {

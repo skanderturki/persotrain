@@ -114,6 +114,7 @@ class Pose {
   final List<double> arm, leg, armOut, legOut;
   final List<double>? farArm, farLeg, farArmOut, farLegOut;
   final Offset? footN, footF; // leg IK targets (world x/y)
+  final Offset? hipAt; // pins the hip here (overrides the diagram anchor)
 
   Pose({
     this.torso = 180,
@@ -136,6 +137,7 @@ class Pose {
     Offset? feet,
     Offset? footN,
     Offset? footF,
+    this.hipAt,
   }) : footN = footN ?? feet,
        footF = footF ?? feet;
 
@@ -159,6 +161,7 @@ class Pose {
     roll: roll,
     footN: footN,
     footF: footF,
+    hipAt: hipAt,
   );
 
   static Pose lerp(Pose a, Pose b, double t) {
@@ -189,6 +192,7 @@ class Pose {
       roll: l(a.roll, b.roll),
       footN: lo(a.footN, b.footN),
       footF: lo(a.footF, b.footF),
+      hipAt: lo(a.hipAt, b.hipAt),
     );
   }
 }
@@ -215,7 +219,10 @@ class DiagramBounds {
 }
 
 class Diagram {
-  final Pose a, b;
+  /// Key poses. Two poses play back and forth; a [Diagram.sequence] steps
+  /// through all of them in a loop (e.g. the punches of a combination).
+  final List<Pose> frames;
+  final bool loop;
   final Anchor anchor;
   final List<Prop> props;
   final bool floor;
@@ -232,11 +239,37 @@ class Diagram {
     this.floor = true,
     this.yaw = 25,
     this.pitch = 14,
-  }) : a = a._resolve(),
-       b = (b ?? a)._resolve();
+  }) : frames = [a._resolve(), (b ?? a)._resolve()],
+       loop = false;
+
+  Diagram.sequence(
+    List<Pose> poses, {
+    this.anchor = const Anchor.ground(),
+    this.props = const [],
+    this.floor = true,
+    this.yaw = 25,
+    this.pitch = 14,
+  }) : frames = [for (final p in poses) p._resolve()],
+       loop = true;
+
+  /// One animation cycle.
+  Duration get period => loop
+      ? Duration(milliseconds: 430 * frames.length)
+      : const Duration(milliseconds: 2400);
+
+  /// Pose at animation time [t] in 0..1 (already eased for two-pose
+  /// diagrams; sequences ease each step themselves).
+  Pose poseAt(double t) {
+    if (!loop) return Pose.lerp(frames[0], frames[1], t);
+    final n = frames.length;
+    final x = (t % 1.0) * n;
+    final i = x.floor() % n;
+    final f = Curves.easeInOutCubic.transform(x - x.floor());
+    return Pose.lerp(frames[i], frames[(i + 1) % n], f);
+  }
 
   Map<J, V3> bodyAt(double t) {
-    final p = Pose.lerp(a, b, t);
+    final p = poseAt(t);
     final m = <J, V3>{};
     final up = _dir(p.torso);
     final neck = up * (_torsoLen * p.ts);
@@ -291,7 +324,10 @@ class Diagram {
 
     void shift(V3 s) => m.updateAll((_, v) => v + s);
 
-    if (anchor.at != null) {
+    if (p.hipAt != null) {
+      final d = p.hipAt! - m[J.hip]!.xy;
+      shift(V3(d.dx, d.dy, 0));
+    } else if (anchor.at != null) {
       final target = Offset.lerp(anchor.at, anchor.atB ?? anchor.at, t)!;
       final d = target - m[anchor.joint]!.xy;
       shift(V3(d.dx, d.dy, 0));
@@ -318,7 +354,7 @@ class Diagram {
       ik(J.hipF, J.kneeF, J.footF, J.toeF, p.footF!, p.farFoot!);
     }
 
-    if (anchor.at == null) {
+    if (anchor.at == null && p.hipAt == null) {
       final maxY = m.values.map((o) => o.y).reduce(max);
       shift(V3(anchor.x - m[anchor.joint]!.x, _floorY - maxY, 0));
     }
@@ -327,8 +363,9 @@ class Diagram {
 
   late final DiagramBounds bounds = () {
     final pts = <(V3, double)>[];
-    for (var i = 0; i <= 8; i++) {
-      final m = bodyAt(i / 8);
+    final steps = loop ? frames.length * 4 : 8;
+    for (var i = 0; i <= steps; i++) {
+      final m = bodyAt(i / steps);
       for (final o in m.values) {
         pts.add((o, 3));
       }
@@ -773,6 +810,54 @@ class Sled extends Prop {
   }
 }
 
+/// A heavy bag hanging from a chain, as a vertical cylinder.
+class HeavyBag extends Prop {
+  final double x, z, top, bottom, r;
+  const HeavyBag({
+    this.x = 81,
+    this.z = 0,
+    this.top = 24,
+    this.bottom = 80,
+    this.r = 9,
+  });
+
+  @override
+  Iterable<V3> points(m) => [
+    V3(x, 12, z),
+    V3(x - r, bottom, z - r),
+    V3(x + r, bottom, z + r),
+  ];
+
+  @override
+  void emit(m, s) {
+    s.line(V3(x, 12, z), V3(x, top, z), s.k.equip, 1.2, fade: 0.3);
+    final c = V3(x, (top + bottom) / 2, z);
+    final d = s.cam.depth(c);
+    final pt = s.cam.p(V3(x, top, z)), pb = s.cam.p(V3(x, bottom, z));
+    final ry = r * s.cam.sp;
+    final body = s.shade(s.k.equip, d, 0.3);
+    s.add(d, (cv) {
+      final side = Path()
+        ..addRect(Rect.fromLTRB(pt.dx - r, pt.dy, pt.dx + r, pb.dy))
+        ..addOval(Rect.fromCenter(center: pb, width: 2 * r, height: 2 * ry));
+      cv.drawPath(side, s.k.fill(body.withValues(alpha: 0.55)));
+      cv.drawOval(
+        Rect.fromCenter(center: pt, width: 2 * r, height: 2 * ry),
+        s.k.fill(body.withValues(alpha: 0.8)),
+      );
+      // A band around the middle so the bag's turn is visible.
+      final mid = s.cam.p(c);
+      cv.drawArc(
+        Rect.fromCenter(center: mid, width: 2 * r, height: 2 * ry),
+        0,
+        pi,
+        false,
+        s.k.stroke(body, 1.2),
+      );
+    });
+  }
+}
+
 // ---------------------------------------------------------------- painter
 
 class DiagramPainter extends CustomPainter {
@@ -793,7 +878,7 @@ class DiagramPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = Curves.easeInOutSine.transform(anim.value);
+    final t = dg.loop ? anim.value : Curves.easeInOutSine.transform(anim.value);
     final m = dg.bodyAt(t);
     final bd = dg.bounds;
     final v = view?.value;
@@ -884,7 +969,15 @@ class DiagramPainter extends CustomPainter {
 class ExerciseDiagram extends StatefulWidget {
   final String exercise;
   final bool tilt;
-  const ExerciseDiagram(this.exercise, {super.key, this.tilt = false});
+
+  /// Shown instead of the diagram looked up by [exercise] name.
+  final Diagram? diagram;
+  const ExerciseDiagram(
+    this.exercise, {
+    super.key,
+    this.tilt = false,
+    this.diagram,
+  });
 
   @override
   State<ExerciseDiagram> createState() => _ExerciseDiagramState();
@@ -892,28 +985,38 @@ class ExerciseDiagram extends StatefulWidget {
 
 class _ExerciseDiagramState extends State<ExerciseDiagram>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  );
+  late final AnimationController _c = AnimationController(vsync: this);
   final _view = ValueNotifier<Offset?>(null);
+
+  Diagram? get _dg => widget.diagram ?? exerciseDiagrams[widget.exercise];
+
+  void _run() {
+    final dg = _dg;
+    if (dg == null) return;
+    _c.duration = dg.period;
+    if (MediaQuery.of(context).disableAnimations) {
+      _c
+        ..stop()
+        ..value = dg.loop ? 0.25 / dg.frames.length : 1;
+    } else {
+      _c.repeat(reverse: !dg.loop);
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations) {
-      _c
-        ..stop()
-        ..value = 1;
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
+    _run();
   }
 
   @override
   void didUpdateWidget(ExerciseDiagram old) {
     super.didUpdateWidget(old);
-    if (old.exercise != widget.exercise) _view.value = null;
+    if (old.exercise != widget.exercise || old.diagram != widget.diagram) {
+      _view.value = null;
+      _c.value = 0;
+      _run();
+    }
   }
 
   @override
@@ -933,7 +1036,7 @@ class _ExerciseDiagramState extends State<ExerciseDiagram>
 
   @override
   Widget build(BuildContext context) {
-    final dg = exerciseDiagrams[widget.exercise];
+    final dg = _dg;
     final scheme = Theme.of(context).colorScheme;
     if (dg == null) {
       return Icon(Icons.fitness_center, color: scheme.outline);

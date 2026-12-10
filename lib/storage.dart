@@ -2,10 +2,13 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'boxing.dart';
+
 /// All data lives on-device in SharedPreferences. Nothing leaves the phone.
 class Storage {
   static const _weightsKey = 'weights';
   static const _partsKey = 'selected_parts';
+  static const _boxingKey = 'boxing_settings';
 
   static String dateKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -31,5 +34,21 @@ class Storage {
   static Future<void> saveSelectedParts(Set<String> parts) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_partsKey, parts.toList());
+  }
+
+  static Future<BoxingSettings> loadBoxingSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_boxingKey);
+    if (raw == null) return const BoxingSettings();
+    try {
+      return BoxingSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const BoxingSettings();
+    }
+  }
+
+  static Future<void> saveBoxingSettings(BoxingSettings s) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_boxingKey, jsonEncode(s.toJson()));
   }
 }
