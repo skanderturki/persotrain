@@ -78,6 +78,19 @@ void main() {
     expect(pickDrills(20).length, 20); // more rounds than drills
   });
 
+  test('punch numbers are spelled out', () {
+    expect(describeCalls('1-2-3-1'), 'Jab · Cross · Lead hook · Jab');
+    expect(describeCalls('1b-2'), 'Jab to the body · Cross');
+    expect(describeCalls('slip · roll'), 'Slip · Roll');
+    for (final d in boxingDrills) {
+      expect(
+        describeCalls(d.calls),
+        isNot(matches(RegExp(r'\d'))),
+        reason: d.calls,
+      );
+    }
+  });
+
   test('boxing settings are clamped and round-trip through JSON', () {
     const s = BoxingSettings();
     expect(s.copyWith(rounds: 99).rounds, BoxingSettings.maxRounds);

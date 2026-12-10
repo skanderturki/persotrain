@@ -22,7 +22,7 @@ class BoxingDrill {
     (name, bag),
     () => Diagram.sequence(
       frames,
-      props: bag ? const [HeavyBag()] : const [],
+      props: bag ? const [HeavyBag(), Gloves()] : const [Gloves()],
       yaw: 35,
       pitch: 12,
     ),
@@ -63,8 +63,24 @@ final _jab = _p(twist: -40, lead: [90, 90], leadOut: [-6, -6], shift: 1);
 final _cross = _p(twist: 20, rear: [90, 90], rearOut: [-14, -14], shift: 2);
 final _leadHook = _p(twist: -55, lead: [90, 90], leadOut: [75, -20]);
 final _rearHook = _p(twist: 30, rear: [90, 90], rearOut: [75, -20]);
-final _leadUpper = _p(twist: -40, dip: 3, lead: [30, 170], leadOut: [0, -15]);
-final _rearUpper = _p(twist: 15, dip: 3, rear: [30, 170], rearOut: [0, -15]);
+// Uppercuts: dip and drop the hand to the ribs ("load"), then drive up
+// from the legs with the hip turning, fist rising in front of the chin.
+final _leadLoad = _p(twist: -15, dip: 7, lead: [5, 110], leadOut: [5, -10]);
+final _leadUpper = _p(
+  twist: -45,
+  dip: -1,
+  shift: 1,
+  lead: [80, 160],
+  leadOut: [0, -18],
+);
+final _rearLoad = _p(twist: -10, dip: 7, rear: [5, 110], rearOut: [5, -12]);
+final _rearUpper = _p(
+  twist: 30,
+  dip: -1,
+  shift: 2,
+  rear: [80, 160],
+  rearOut: [0, -25],
+);
 final _bodyJab = _p(
   twist: -40,
   dip: 6,
@@ -83,6 +99,84 @@ final _slipOut = _p(lean: 12, dip: 3); // head moves to the rear side
 final _slipIn = _p(lean: -12, dip: 3);
 final _duck = _p(dip: 9, torso: 160);
 final _pullBack = _p(torso: 190, shift: -3);
+
+// ---------------------------------------------------------------- legend
+
+/// One move from the coach's vocabulary, with a short animation.
+class PunchMove {
+  final String code, name, how;
+  final List<Pose> frames;
+  const PunchMove(this.code, this.name, this.how, this.frames);
+
+  Diagram get diagram => _moveDiagrams.putIfAbsent(
+    code,
+    () => Diagram.sequence(frames, props: const [Gloves()], yaw: 35, pitch: 12),
+  );
+}
+
+final _moveDiagrams = <String, Diagram>{};
+
+final punchMoves = <PunchMove>[
+  PunchMove('1', 'Jab', 'Lead hand, straight out and back.', [_guard, _jab]),
+  PunchMove('2', 'Cross', 'Rear hand, straight, turning the back hip.', [
+    _guard,
+    _cross,
+  ]),
+  PunchMove('3', 'Lead hook', 'Lead hand, curving in from the side.', [
+    _guard,
+    _leadHook,
+  ]),
+  PunchMove('4', 'Rear hook', 'Rear hand, curving in from the side.', [
+    _guard,
+    _rearHook,
+  ]),
+  PunchMove('5', 'Lead uppercut', 'Lead hand, rising up from below.', [
+    _guard,
+    _leadLoad,
+    _leadUpper,
+  ]),
+  PunchMove('6', 'Rear uppercut', 'Rear hand, rising up from below.', [
+    _guard,
+    _rearLoad,
+    _rearUpper,
+  ]),
+  PunchMove(
+    'b',
+    'To the body',
+    'Added to a number: aim at the ribs, bending your knees. 1b = jab to the body.',
+    [_guard, _bodyJab],
+  ),
+  PunchMove('slip', 'Slip', 'Move your head to one side so the punch misses.', [
+    _guard,
+    _slipOut,
+    _guard,
+    _slipIn,
+  ]),
+  PunchMove(
+    'roll',
+    'Roll',
+    'Bob and weave: bend your knees and dip under a hook.',
+    [_guard, _slipOut, _duck, _slipIn],
+  ),
+  PunchMove('pull', 'Pull back', 'Lean back just out of reach.', [
+    _guard,
+    _pullBack,
+  ]),
+];
+
+/// "1b-2-3" -> "Jab to the body · Cross · Lead hook".
+String describeCalls(String calls) {
+  final names = {for (final m in punchMoves) m.code: m.name};
+  return calls
+      .split(RegExp(r'\s*[-·]\s*'))
+      .where((t) => t.isNotEmpty)
+      .map((t) {
+        final body = RegExp(r'^(\d)b$').firstMatch(t);
+        if (body != null) return '${names[body[1]]} to the body';
+        return names[t] ?? t;
+      })
+      .join(' · ');
+}
 
 final boxingDrills = <BoxingDrill>[
   BoxingDrill(
@@ -119,13 +213,13 @@ final boxingDrills = <BoxingDrill>[
     'Uppercut – Cross',
     '5-2',
     'Dip a little, drive up from the legs, then straight down the middle.',
-    [_guard, _leadUpper, _cross],
+    [_guard, _leadLoad, _leadUpper, _cross],
   ),
   BoxingDrill(
     'Rear Uppercut – Hook',
     '6-3',
     'Short and tight, in close. Hands back to guard every time.',
-    [_guard, _rearUpper, _leadHook],
+    [_guard, _rearLoad, _rearUpper, _leadHook],
   ),
   BoxingDrill(
     'Body – Head',
@@ -161,7 +255,7 @@ final boxingDrills = <BoxingDrill>[
     'Uppercut Flurry',
     '5-6-5-6',
     'Short, fast uppercuts. Stay balanced over your feet.',
-    [_guard, _leadUpper, _rearUpper, _leadUpper, _rearUpper],
+    [_guard, _leadLoad, _leadUpper, _rearLoad, _rearUpper],
   ),
   BoxingDrill(
     'Hooks Both Sides',

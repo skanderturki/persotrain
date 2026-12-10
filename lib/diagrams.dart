@@ -810,6 +810,19 @@ class Sled extends Prop {
   }
 }
 
+/// Boxing gloves: a bright ball on each hand so the punches are easy to
+/// follow.
+class Gloves extends Prop {
+  const Gloves();
+  @override
+  Iterable<V3> points(m) => [m[J.handN]!, m[J.handF]!];
+  @override
+  void emit(m, s) {
+    s.dot(m[J.handN]!, 3.6, s.k.accent, fade: 0.35);
+    s.dot(m[J.handF]!, 3.6, s.k.accent, fade: 0.35);
+  }
+}
+
 /// A heavy bag hanging from a chain, as a vertical cylinder.
 class HeavyBag extends Prop {
   final double x, z, top, bottom, r;

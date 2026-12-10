@@ -67,6 +67,11 @@ class _BoxingPageState extends State<BoxingPage> {
         title: const Text('Boxing'),
         actions: [
           IconButton(
+            tooltip: 'Punch numbers',
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => showPunchGuide(context),
+          ),
+          IconButton(
             tooltip: 'Shuffle',
             icon: const Icon(Icons.shuffle),
             onPressed: () => setState(() => _drills = pickDrills(_s.rounds)),
@@ -170,7 +175,7 @@ class _BoxingPageState extends State<BoxingPage> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
-                childAspectRatio: 0.74,
+                childAspectRatio: 0.64,
               ),
               itemCount: _drills.length,
               itemBuilder: (context, i) {
@@ -232,6 +237,14 @@ class _BoxingPageState extends State<BoxingPage> {
                         style: t.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1,
+                        ),
+                      ),
+                      Text(
+                        describeCalls(d.calls),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -308,6 +321,95 @@ class _Stepper extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------- guide
+
+/// Explains the punch numbers, each with a small looping animation.
+Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (context) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.85,
+    maxChildSize: 0.95,
+    builder: (context, scroll) {
+      final t = Theme.of(context).textTheme;
+      final scheme = Theme.of(context).colorScheme;
+      return ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          Text(
+            'Punch numbers',
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Coaches call combinations by number. 1-2-3-1 means jab, '
+            'cross, lead hook, jab, thrown one after the other.\n'
+            'For a right-hander the lead hand is the left (in front) and '
+            'the rear hand is the right. Left-handers swap sides.',
+            style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          for (final m in punchMoves)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        m.code,
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.name,
+                          style: t.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          m.how,
+                          style: t.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox.square(
+                    dimension: 84,
+                    child: ExerciseDiagram(m.name, diagram: m.diagram),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  ),
+);
 
 // ---------------------------------------------------------------- timer
 
@@ -493,17 +595,43 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                inRound ? drill.calls : 'NEXT · ${drill.calls}',
-                style: t.labelLarge?.copyWith(
-                  letterSpacing: 2,
-                  color: scheme.onSurfaceVariant,
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showPunchGuide(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        inRound ? drill.calls : 'NEXT · ${drill.calls}',
+                        style: t.labelLarge?.copyWith(
+                          letterSpacing: 2,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.help_outline,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Text(
                 drill.name,
                 textAlign: TextAlign.center,
                 style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                describeCalls(drill.calls),
+                textAlign: TextAlign.center,
+                style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
               Expanded(
                 flex: 3,
