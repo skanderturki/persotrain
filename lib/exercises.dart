@@ -1,0 +1,112 @@
+import 'dart:math';
+
+class Exercise {
+  final String name;
+  final String part;
+  final int sets;
+  final String reps; // e.g. "12" or "45 s"
+
+  const Exercise(this.name, this.part, this.sets, this.reps);
+
+  String get prescription => '$sets × $reps';
+}
+
+const bodyParts = [
+  'Chest',
+  'Back',
+  'Shoulders',
+  'Biceps',
+  'Triceps',
+  'Legs',
+  'Glutes',
+  'Core',
+];
+
+const exerciseLibrary = <Exercise>[
+  // Chest
+  Exercise('Bench Press', 'Chest', 4, '8'),
+  Exercise('Incline Dumbbell Press', 'Chest', 3, '10'),
+  Exercise('Dumbbell Fly', 'Chest', 3, '12'),
+  Exercise('Cable Crossover', 'Chest', 3, '12'),
+  Exercise('Push-Ups', 'Chest', 3, '15'),
+  Exercise('Chest Dips', 'Chest', 3, '10'),
+  Exercise('Machine Chest Press', 'Chest', 3, '12'),
+  // Back
+  Exercise('Pull-Ups', 'Back', 4, '8'),
+  Exercise('Lat Pulldown', 'Back', 3, '10'),
+  Exercise('Barbell Row', 'Back', 4, '8'),
+  Exercise('Seated Cable Row', 'Back', 3, '12'),
+  Exercise('One-Arm Dumbbell Row', 'Back', 3, '10'),
+  Exercise('Deadlift', 'Back', 4, '5'),
+  Exercise('Face Pulls', 'Back', 3, '15'),
+  // Shoulders
+  Exercise('Overhead Press', 'Shoulders', 4, '8'),
+  Exercise('Dumbbell Shoulder Press', 'Shoulders', 3, '10'),
+  Exercise('Lateral Raise', 'Shoulders', 3, '15'),
+  Exercise('Front Raise', 'Shoulders', 3, '12'),
+  Exercise('Rear Delt Fly', 'Shoulders', 3, '15'),
+  Exercise('Arnold Press', 'Shoulders', 3, '10'),
+  Exercise('Upright Row', 'Shoulders', 3, '12'),
+  // Biceps
+  Exercise('Barbell Curl', 'Biceps', 3, '10'),
+  Exercise('Dumbbell Curl', 'Biceps', 3, '12'),
+  Exercise('Hammer Curl', 'Biceps', 3, '12'),
+  Exercise('Preacher Curl', 'Biceps', 3, '10'),
+  Exercise('Cable Curl', 'Biceps', 3, '12'),
+  Exercise('Concentration Curl', 'Biceps', 3, '10'),
+  // Triceps
+  Exercise('Tricep Pushdown', 'Triceps', 3, '12'),
+  Exercise('Skull Crushers', 'Triceps', 3, '10'),
+  Exercise('Overhead Tricep Extension', 'Triceps', 3, '12'),
+  Exercise('Close-Grip Bench Press', 'Triceps', 3, '8'),
+  Exercise('Bench Dips', 'Triceps', 3, '15'),
+  Exercise('Tricep Kickback', 'Triceps', 3, '12'),
+  // Legs
+  Exercise('Back Squat', 'Legs', 4, '8'),
+  Exercise('Leg Press', 'Legs', 3, '12'),
+  Exercise('Walking Lunges', 'Legs', 3, '12'),
+  Exercise('Leg Extension', 'Legs', 3, '15'),
+  Exercise('Leg Curl', 'Legs', 3, '12'),
+  Exercise('Romanian Deadlift', 'Legs', 3, '10'),
+  Exercise('Standing Calf Raise', 'Legs', 4, '15'),
+  Exercise('Goblet Squat', 'Legs', 3, '12'),
+  // Glutes
+  Exercise('Hip Thrust', 'Glutes', 4, '10'),
+  Exercise('Glute Bridge', 'Glutes', 3, '15'),
+  Exercise('Bulgarian Split Squat', 'Glutes', 3, '10'),
+  Exercise('Cable Kickback', 'Glutes', 3, '15'),
+  Exercise('Step-Ups', 'Glutes', 3, '12'),
+  Exercise('Sumo Deadlift', 'Glutes', 3, '8'),
+  // Core
+  Exercise('Plank', 'Core', 3, '45 s'),
+  Exercise('Crunches', 'Core', 3, '20'),
+  Exercise('Hanging Leg Raise', 'Core', 3, '12'),
+  Exercise('Russian Twist', 'Core', 3, '20'),
+  Exercise('Cable Crunch', 'Core', 3, '15'),
+  Exercise('Ab Wheel Rollout', 'Core', 3, '10'),
+  Exercise('Side Plank', 'Core', 3, '30 s'),
+];
+
+/// Picks [count] exercises spread as evenly as possible across [parts].
+List<Exercise> pickWorkout(Set<String> parts, {int count = 10, Random? rng}) {
+  rng ??= Random();
+  final ordered = bodyParts.where(parts.contains).toList();
+  final pools = {
+    for (final p in ordered)
+      p: exerciseLibrary.where((e) => e.part == p).toList()..shuffle(rng),
+  };
+  final total = pools.values.fold<int>(0, (n, l) => n + l.length);
+  final target = min(count, total);
+
+  // Round-robin across parts so each one gets a fair share.
+  final picked = <Exercise>[];
+  var i = 0;
+  while (picked.length < target) {
+    final pool = pools[ordered[i % ordered.length]]!;
+    if (pool.isNotEmpty) picked.add(pool.removeLast());
+    i++;
+  }
+  // Group by body part in a sensible order for the session.
+  picked.sort((a, b) => bodyParts.indexOf(a.part) - bodyParts.indexOf(b.part));
+  return picked;
+}
