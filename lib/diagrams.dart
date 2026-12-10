@@ -89,6 +89,7 @@ enum J {
   kneeF,
   footF,
   toeF,
+  nose, // a short tick on the head showing which way the face points
 }
 
 const _bones = [
@@ -227,6 +228,11 @@ class Diagram {
   final List<Prop> props;
   final bool floor;
 
+  /// Mirror left and right. Unmirrored figures have their right side
+  /// towards the default camera, so a figure leading with its near side
+  /// stands southpaw; mirroring makes it orthodox.
+  final bool mirror;
+
   /// Default camera: yaw 0 = side view, 90 = front view; pitch = degrees
   /// looking down.
   final double yaw, pitch;
@@ -240,7 +246,8 @@ class Diagram {
     this.yaw = 25,
     this.pitch = 14,
   }) : frames = [a._resolve(), (b ?? a)._resolve()],
-       loop = false;
+       loop = false,
+       mirror = false;
 
   Diagram.sequence(
     List<Pose> poses, {
@@ -249,6 +256,7 @@ class Diagram {
     this.floor = true,
     this.yaw = 25,
     this.pitch = 14,
+    this.mirror = false,
   }) : frames = [for (final p in poses) p._resolve()],
        loop = true;
 
@@ -281,6 +289,9 @@ class Diagram {
     m[J.hipN] = const V3(0, 0, _hipW);
     m[J.hipF] = const V3(0, 0, -_hipW);
     m[J.head] = neck + _dir(p.torso + p.head) * (3 + _headR);
+    m[J.nose] =
+        m[J.head]! +
+        _rot(_dir(p.torso + p.head - 90), up, p.twist) * (_headR + 1.6);
 
     void arm(J s, J e, J h, List<double> ang, List<double> out, double side) {
       V3 d(int i) => _rot(_dir(ang[i], out[i], side), up, p.twist);
@@ -355,9 +366,13 @@ class Diagram {
     }
 
     if (anchor.at == null && p.hipAt == null) {
-      final maxY = m.values.map((o) => o.y).reduce(max);
+      final maxY = m.entries
+          .where((e) => e.key != J.nose)
+          .map((e) => e.value.y)
+          .reduce(max);
       shift(V3(anchor.x - m[anchor.joint]!.x, _floorY - maxY, 0));
     }
+    if (mirror) m.updateAll((_, v) => V3(v.x, v.y, -v.z));
     return m;
   }
 
@@ -827,7 +842,7 @@ class Gloves extends Prop {
 class HeavyBag extends Prop {
   final double x, z, top, bottom, r;
   const HeavyBag({
-    this.x = 81,
+    this.x = 88,
     this.z = 0,
     this.top = 24,
     this.bottom = 80,
@@ -914,6 +929,7 @@ class DiagramPainter extends CustomPainter {
       sc.line(m[b[0]]!, m[b[1]]!, ink.ink, 3.6 * (1 + 0.12 * d / bd.r));
     }
     sc.dot(m[J.head]!, _headR, ink.ink);
+    sc.line(m[J.head]!, m[J.nose]!, ink.ink, 2.6);
     for (final p in dg.props) {
       p.emit(m, sc);
     }

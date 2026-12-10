@@ -7,6 +7,7 @@
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import 'diagrams.dart';
@@ -25,6 +26,7 @@ class BoxingDrill {
       props: bag ? const [HeavyBag(), Gloves()] : const [Gloves()],
       yaw: 35,
       pitch: 12,
+      mirror: true,
     ),
   );
 }
@@ -32,7 +34,9 @@ class BoxingDrill {
 final _diagrams = <(String, bool), Diagram>{};
 
 // ---------------------------------------------------------------- poses
-// The lead side (left hand, left foot forward) is the figure's near side.
+// Poses are written with the lead side (left hand, left foot forward) as
+// the figure's near side; the diagrams are mirrored so the boxer stands
+// orthodox (see Diagram.mirror).
 
 Pose _p({
   double twist = -25,
@@ -59,10 +63,13 @@ Pose _p({
 );
 
 final _guard = _p();
-final _jab = _p(twist: -40, lead: [90, 90], leadOut: [-6, -6], shift: 1);
-final _cross = _p(twist: 20, rear: [90, 90], rearOut: [-14, -14], shift: 2);
+// Straight punches and uppercuts finish on the centre line (in front of
+// the chin / at the target); `out` cancels the sideways swing of the
+// shoulder turn so the fist doesn't cross to the other side.
+final _jab = _p(twist: -40, lead: [90, 90], leadOut: [28, 28], shift: 1);
+final _cross = _p(twist: 20, rear: [90, 90], rearOut: [6, 6], shift: 2);
 final _leadHook = _p(twist: -55, lead: [90, 90], leadOut: [75, -20]);
-final _rearHook = _p(twist: 30, rear: [90, 90], rearOut: [75, -20]);
+final _rearHook = _p(twist: 30, rear: [90, 90], rearOut: [75, -40]);
 // Uppercuts: dip and drop the hand to the ribs ("load"), then drive up
 // from the legs with the hip turning, fist rising in front of the chin.
 final _leadLoad = _p(twist: -15, dip: 7, lead: [5, 110], leadOut: [5, -10]);
@@ -71,7 +78,7 @@ final _leadUpper = _p(
   dip: -1,
   shift: 1,
   lead: [80, 160],
-  leadOut: [0, -18],
+  leadOut: [35, 7],
 );
 final _rearLoad = _p(twist: -10, dip: 7, rear: [5, 110], rearOut: [5, -12]);
 final _rearUpper = _p(
@@ -79,14 +86,14 @@ final _rearUpper = _p(
   dip: -1,
   shift: 2,
   rear: [80, 160],
-  rearOut: [0, -25],
+  rearOut: [12, 1],
 );
 final _bodyJab = _p(
   twist: -40,
   dip: 6,
   torso: 160,
   lead: [75, 80],
-  leadOut: [-6, -6],
+  leadOut: [28, 28],
 );
 final _leadHookBody = _p(
   twist: -55,
@@ -100,6 +107,19 @@ final _slipIn = _p(lean: -12, dip: 3);
 final _duck = _p(dip: 9, torso: 160);
 final _pullBack = _p(torso: 190, shift: -3);
 
+/// Named key poses, for tests.
+@visibleForTesting
+Map<String, Pose> get boxingPoses => {
+  'guard': _guard,
+  'jab': _jab,
+  'cross': _cross,
+  'leadHook': _leadHook,
+  'rearHook': _rearHook,
+  'leadUpper': _leadUpper,
+  'rearUpper': _rearUpper,
+  'bodyJab': _bodyJab,
+};
+
 // ---------------------------------------------------------------- legend
 
 /// One move from the coach's vocabulary, with a short animation.
@@ -110,7 +130,13 @@ class PunchMove {
 
   Diagram get diagram => _moveDiagrams.putIfAbsent(
     code,
-    () => Diagram.sequence(frames, props: const [Gloves()], yaw: 35, pitch: 12),
+    () => Diagram.sequence(
+      frames,
+      props: const [Gloves()],
+      yaw: 35,
+      pitch: 12,
+      mirror: true,
+    ),
   );
 }
 
