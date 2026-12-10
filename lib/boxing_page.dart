@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'boxing.dart';
 import 'diagrams.dart';
@@ -341,7 +340,6 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
   void initState() {
     super.initState();
     Sounds.init();
-    WakelockPlus.enable();
     _sw.start();
     _tick = Timer.periodic(const Duration(milliseconds: 100), (_) => _update());
   }
@@ -349,7 +347,6 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
   @override
   void dispose() {
     _tick?.cancel();
-    WakelockPlus.disable();
     super.dispose();
   }
 
@@ -384,7 +381,6 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
     if (_done) {
       _sw.stop();
       _tick?.cancel();
-      WakelockPlus.disable();
     }
   }
 
