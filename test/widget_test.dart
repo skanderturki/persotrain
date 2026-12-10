@@ -19,6 +19,29 @@ void main() {
     expect(w.map((e) => e.part).toSet().length, bodyParts.length);
   });
 
+  test('replacementFor swaps in a new exercise of the same part', () {
+    final w = pickWorkout({'Chest', 'Core'}, rng: Random(3));
+    for (var i = 0; i < w.length; i++) {
+      final r = replacementFor(w, i, {'Chest', 'Core'}, rng: Random(i))!;
+      expect(r.part, w[i].part);
+      expect(w.any((e) => e.name == r.name), isFalse);
+    }
+  });
+
+  test('replacementFor returns null when nothing is left', () {
+    final core = exerciseLibrary.where((e) => e.part == 'Core').toList();
+    expect(replacementFor(core, 0, {'Core'}), isNull);
+  });
+
+  test('rest times and formatting', () {
+    expect(formatRest(45), '45 s');
+    expect(formatRest(90), '1.5 min');
+    expect(formatRest(120), '2 min');
+    final bench = exerciseLibrary.firstWhere((e) => e.name == 'Bench Press');
+    expect(bench.restBetweenSets, 120);
+    expect(bench.restAfter, greaterThan(bench.restBetweenSets));
+  });
+
   testWidgets('app starts on weight dashboard', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PersoTrainApp());

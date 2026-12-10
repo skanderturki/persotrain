@@ -9,6 +9,31 @@ class Exercise {
   const Exercise(this.name, this.part, this.sets, this.reps);
 
   String get prescription => '$sets × $reps';
+
+  bool get isHold => reps.endsWith('s');
+  int get _repCount => int.tryParse(reps) ?? 12;
+
+  /// Rest between sets (seconds): heavy, low-rep work needs the longest.
+  int get restBetweenSets {
+    if (isHold) return 45;
+    final r = _repCount;
+    if (r <= 6) return 150;
+    if (r <= 8) return 120;
+    if (r <= 12) return 90;
+    return 60;
+  }
+
+  /// Rest after the last set, before moving to the next exercise.
+  int get restAfter => restBetweenSets + 60;
+}
+
+/// "45 s", "1 min", "1.5 min", "2 min".
+String formatRest(int seconds) {
+  if (seconds < 60) return '$seconds s';
+  final m = seconds / 60;
+  return m == m.roundToDouble()
+      ? '${m.round()} min'
+      : '${m.toStringAsFixed(1)} min';
 }
 
 const bodyParts = [
@@ -109,4 +134,28 @@ List<Exercise> pickWorkout(Set<String> parts, {int count = 10, Random? rng}) {
   // Group by body part in a sensible order for the session.
   picked.sort((a, b) => bodyParts.indexOf(a.part) - bodyParts.indexOf(b.part));
   return picked;
+}
+
+/// A random exercise to swap in for [workout][index]: same body part if
+/// possible, otherwise any of [parts]; never one already in the workout.
+/// Returns null when there is nothing left to swap in.
+Exercise? replacementFor(
+  List<Exercise> workout,
+  int index,
+  Set<String> parts, {
+  Random? rng,
+}) {
+  rng ??= Random();
+  final used = workout.map((e) => e.name).toSet();
+  final current = workout[index];
+  bool free(Exercise e) => !used.contains(e.name);
+  var pool = exerciseLibrary
+      .where((e) => e.part == current.part && free(e))
+      .toList();
+  if (pool.isEmpty) {
+    pool = exerciseLibrary
+        .where((e) => parts.contains(e.part) && free(e))
+        .toList();
+  }
+  return pool.isEmpty ? null : pool[rng.nextInt(pool.length)];
 }
