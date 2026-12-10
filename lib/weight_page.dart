@@ -14,6 +14,9 @@ class WeightPage extends StatefulWidget {
 
 class _WeightPageState extends State<WeightPage> {
   static const _daysShown = 90;
+  // Same lime as the app icon; dark text on it reads well in light and dark mode.
+  static const _accent = Color(0xFFC6F432);
+  static const _onAccent = Color(0xFF1C1C1E);
   Map<String, double> _weights = {};
 
   @override
@@ -121,10 +124,12 @@ class _WeightPageState extends State<WeightPage> {
           final key = Storage.dateKey(day);
           final w = _weights[key];
           final isToday = key == todayKey;
+          final filled = w != null;
+          final dateColor =
+              filled ? _onAccent.withValues(alpha: 0.7) : scheme.onSurfaceVariant;
+          final valueColor = filled ? _onAccent : scheme.onSurfaceVariant;
           return Material(
-            color: w != null
-                ? scheme.primaryContainer
-                : scheme.surfaceContainerHighest,
+            color: filled ? _accent : scheme.surfaceContainer,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: isToday
@@ -141,16 +146,16 @@ class _WeightPageState extends State<WeightPage> {
                   children: [
                     Text(
                       DateFormat('d MMM').format(day),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: dateColor),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       w == null ? '–' : _fmt(w),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700, color: valueColor),
                     ),
                   ],
                 ),
