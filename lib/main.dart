@@ -45,7 +45,11 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [WeightPage(), GymPage()],
+        // Pause the exercise animations while their tab is hidden.
+        children: [
+          TickerMode(enabled: _index == 0, child: const WeightPage()),
+          TickerMode(enabled: _index == 1, child: const GymPage()),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

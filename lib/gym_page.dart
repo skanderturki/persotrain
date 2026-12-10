@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'diagrams.dart';
 import 'exercises.dart';
 import 'storage.dart';
 
@@ -96,7 +97,7 @@ class _GymPageState extends State<GymPage> {
                       crossAxisCount: 2,
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      childAspectRatio: 1.5,
+                      childAspectRatio: 0.82,
                     ),
                     itemCount: _workout.length,
                     itemBuilder: (context, i) {
@@ -113,7 +114,13 @@ class _GymPageState extends State<GymPage> {
                             Text('${i + 1}  ·  ${e.part}',
                                 style: t.labelSmall?.copyWith(
                                     color: scheme.onSurfaceVariant)),
-                            const Spacer(),
+                            Expanded(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 6),
+                                child: ExerciseDiagram(e.name),
+                              ),
+                            ),
                             Text(e.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -172,6 +179,28 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                     key: ValueKey(_i),
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 300),
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: ExerciseDiagram(e.name, tilt: true),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.threesixty,
+                              size: 16, color: scheme.outline),
+                          const SizedBox(width: 6),
+                          Text('Drag to turn · double-tap to reset',
+                              style: t.labelSmall
+                                  ?.copyWith(color: scheme.outline)),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
                       Text(e.part.toUpperCase(),
                           style: t.labelLarge?.copyWith(
                               color: scheme.onSurfaceVariant,

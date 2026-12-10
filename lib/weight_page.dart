@@ -1,7 +1,9 @@
+import 'dart:math';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import 'storage.dart';
 
@@ -28,15 +30,15 @@ class _WeightPageState extends State<WeightPage> {
   List<DateTime> get _days {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    return List.generate(
-        _daysShown, (i) => today.subtract(Duration(days: i)));
+    return List.generate(_daysShown, (i) => today.subtract(Duration(days: i)));
   }
 
   Future<void> _edit(DateTime day) async {
     final key = Storage.dateKey(day);
     final existing = _weights[key];
     final controller = TextEditingController(
-        text: existing == null ? '' : _fmt(existing));
+      text: existing == null ? '' : _fmt(existing),
+    );
 
     final result = await showDialog<_EditResult>(
       context: context,
@@ -53,8 +55,7 @@ class _WeightPageState extends State<WeightPage> {
           content: TextField(
             controller: controller,
             autofocus: true,
-            keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             ],
@@ -106,7 +107,8 @@ class _WeightPageState extends State<WeightPage> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (_) => WeightChartPage(weights: _weights)),
+                builder: (_) => WeightChartPage(weights: _weights),
+              ),
             ),
           ),
         ],
@@ -125,8 +127,9 @@ class _WeightPageState extends State<WeightPage> {
           final w = _weights[key];
           final isToday = key == todayKey;
           final filled = w != null;
-          final dateColor =
-              filled ? _onAccent.withValues(alpha: 0.7) : scheme.onSurfaceVariant;
+          final dateColor = filled
+              ? _onAccent.withValues(alpha: 0.7)
+              : scheme.onSurfaceVariant;
           final valueColor = filled ? _onAccent : scheme.onSurfaceVariant;
           return Material(
             color: filled ? _accent : scheme.surfaceContainer,
@@ -146,16 +149,16 @@ class _WeightPageState extends State<WeightPage> {
                   children: [
                     Text(
                       DateFormat('d MMM').format(day),
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
+                      style: Theme.of(context).textTheme.labelSmall
                           ?.copyWith(color: dateColor),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       w == null ? '–' : _fmt(w),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700, color: valueColor),
+                        fontWeight: FontWeight.w700,
+                        color: valueColor,
+                      ),
                     ),
                   ],
                 ),
@@ -185,34 +188,55 @@ class WeightChartPage extends StatelessWidget {
 
     Widget body;
     if (entries.length < 2) {
-      body = const Center(child: Text('Enter at least two days to see a chart.'));
+      body = const Center(
+        child: Text('Enter at least two days to see a chart.'),
+      );
     } else {
       final first = DateTime.parse(entries.first.key);
       final spots = entries
-          .map((e) => FlSpot(
-                DateTime.parse(e.key).difference(first).inDays.toDouble(),
-                e.value,
-              ))
+          .map(
+            (e) => FlSpot(
+              DateTime.parse(e.key).difference(first).inDays.toDouble(),
+              e.value,
+            ),
+          )
           .toList();
       final values = entries.map((e) => e.value);
-      final minY = (values.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
-      final maxY = (values.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
+      final axis = _YAxis.fit(values.reduce(min), values.reduce(max));
+      final minY = axis.bottom;
+      final maxY = axis.top;
       final span = spots.last.x;
-      final labelStyle = Theme.of(context)
-          .textTheme
-          .labelSmall
+      final labelStyle = Theme.of(context).textTheme.labelSmall
           ?.copyWith(color: scheme.onSurfaceVariant);
 
+      // Size the axis label areas from the real text at the user's font scale,
+      // so large system fonts don't wrap "115.5" onto two lines.
+      final scaler = MediaQuery.textScalerOf(context);
+      Size measure(String s) => (TextPainter(
+        text: TextSpan(text: s, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout()).size;
+      final yLabelWidth = [
+        axis.bottom,
+        axis.top,
+      ].map((v) => measure(axis.label(v)).width).reduce(max);
+      final xLabel = measure('30 Dec');
+      final xLabelHeight = xLabel.height;
+
       body = Padding(
-        padding: const EdgeInsets.fromLTRB(8, 24, 24, 16),
+        // Right padding leaves room for half of the last date label.
+        padding: EdgeInsets.fromLTRB(8, 24, max(24, xLabel.width / 2 + 8), 16),
         child: LineChart(
           LineChartData(
             minY: minY,
             maxY: maxY,
             gridData: FlGridData(
               drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) => FlLine(
-                  color: scheme.outlineVariant, strokeWidth: 0.5),
+              horizontalInterval: axis.step,
+              getDrawingHorizontalLine: (_) =>
+                  FlLine(color: scheme.outlineVariant, strokeWidth: 0.5),
             ),
             borderData: FlBorderData(show: false),
             titlesData: FlTitlesData(
@@ -221,15 +245,22 @@ class WeightChartPage extends StatelessWidget {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 40,
-                  getTitlesWidget: (v, meta) =>
-                      Text(v.toStringAsFixed(0), style: labelStyle),
+                  reservedSize: yLabelWidth + 10,
+                  interval: axis.step,
+                  getTitlesWidget: (v, meta) => axis.isTick(v)
+                      ? Text(
+                          axis.label(v),
+                          style: labelStyle,
+                          maxLines: 1,
+                          softWrap: false,
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 28,
+                  reservedSize: xLabelHeight + 10,
                   interval: span <= 4 ? 1 : (span / 4).ceilToDouble(),
                   getTitlesWidget: (v, meta) => Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -245,10 +276,12 @@ class WeightChartPage extends StatelessWidget {
             lineTouchData: LineTouchData(
               touchTooltipData: LineTouchTooltipData(
                 getTooltipItems: (spots) => spots
-                    .map((s) => LineTooltipItem(
-                          '${DateFormat('d MMM').format(first.add(Duration(days: s.x.round())))}\n${s.y} kg',
-                          TextStyle(color: scheme.onInverseSurface),
-                        ))
+                    .map(
+                      (s) => LineTooltipItem(
+                        '${DateFormat('d MMM').format(first.add(Duration(days: s.x.round())))}\n${s.y.toStringAsFixed(1)} kg',
+                        TextStyle(color: scheme.onInverseSurface),
+                      ),
+                    )
                     .toList(),
                 getTooltipColor: (_) => scheme.inverseSurface,
               ),
@@ -273,33 +306,89 @@ class WeightChartPage extends StatelessWidget {
     }
 
     final latest = entries.isEmpty ? null : entries.last.value;
-    final change =
-        entries.length < 2 ? null : entries.last.value - entries.first.value;
+    final change = entries.length < 2
+        ? null
+        : entries.last.value - entries.first.value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Progress')),
-      body: Column(
-        children: [
-          if (latest != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                children: [
-                  _Stat(label: 'Latest', value: '$latest kg'),
-                  if (change != null)
-                    _Stat(
-                      label: 'Change',
-                      value:
-                          '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
-                    ),
-                  _Stat(label: 'Entries', value: '${entries.length}'),
-                ],
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (latest != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    _Stat(label: 'Latest', value: '$latest kg'),
+                    if (change != null)
+                      _Stat(
+                        label: 'Change',
+                        value:
+                            '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
+                      ),
+                    _Stat(label: 'Entries', value: '${entries.length}'),
+                  ],
+                ),
               ),
-            ),
-          Expanded(child: body),
-        ],
+            Expanded(child: body),
+          ],
+        ),
       ),
     );
+  }
+}
+
+/// Y-axis range with a "nice" step (0.1, 0.2, 0.5, 1, 2, 5, 10…)
+/// so every label is distinct and only shows the decimals it needs.
+class _YAxis {
+  final double bottom, top, step;
+  final int decimals;
+
+  _YAxis(this.bottom, this.top, this.step)
+    : decimals = step >= 1
+          ? 0
+          : (step * 10 - (step * 10).round()).abs() < 1e-9
+          ? 1
+          : 2;
+
+  factory _YAxis.fit(double lo, double hi, {int ticks = 5}) {
+    // Always show at least ±0.5 kg around the data so a flat line isn't cramped.
+    final range = max(hi - lo, 1.0);
+    final raw = range / (ticks - 1);
+    final mag = pow(10, (log(raw) / ln10).floor()).toDouble();
+    final step = [
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+    ].map((m) => m * mag).firstWhere((s) => s >= raw - 1e-9);
+    final mid = (lo + hi) / 2;
+    var start = ((min(lo, mid - 0.5)) / step).floor() * step;
+    var end = ((max(hi, mid + 0.5)) / step).ceil() * step;
+    // Keep the line off the very top/bottom edge.
+    if (lo - start < step * 0.25) start -= step;
+    if (end - hi < step * 0.25) end += step;
+    return _YAxis(start, end, step);
+  }
+
+  bool isTick(double v) {
+    final k = (v - bottom) / step;
+    return (k - k.round()).abs() < 1e-6;
+  }
+
+  /// Whole kilos print in full ("114"); in-between ticks print only the
+  /// fraction (".5") so the axis stays uncluttered.
+  String label(double v) {
+    final rounded = double.parse(v.toStringAsFixed(decimals));
+    final whole = rounded.floor();
+    final frac = rounded - whole;
+    if (frac.abs() < 1e-9) return '$whole';
+    // The outermost ticks have no whole number beyond them, so print in full.
+    final atEdge = (v - bottom).abs() < 1e-6 || (v - top).abs() < 1e-6;
+    if (atEdge) return rounded.toStringAsFixed(decimals);
+    return frac.toStringAsFixed(decimals).substring(1); // "0.5" -> ".5"
   }
 }
 
@@ -315,9 +404,12 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: t.labelSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: t.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           Text(value, style: t.titleMedium),
         ],
       ),
