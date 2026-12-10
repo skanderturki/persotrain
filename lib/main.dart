@@ -9,14 +9,14 @@ class PersoTrainApp extends StatelessWidget {
   const PersoTrainApp({super.key});
 
   ThemeData _theme(Brightness b) => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF3A3A3A),
-          brightness: b,
-          dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
-        ),
-        appBarTheme: const AppBarTheme(centerTitle: false),
-      );
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF3A3A3A),
+      brightness: b,
+      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+    ),
+    appBarTheme: const AppBarTheme(centerTitle: false),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -58,13 +58,15 @@ class _HomeShellState extends State<HomeShell> {
         height: 60,
         destinations: const [
           NavigationDestination(
-              icon: Icon(Icons.monitor_weight_outlined),
-              selectedIcon: Icon(Icons.monitor_weight),
-              label: 'Weight'),
+            icon: Icon(Icons.monitor_weight_outlined),
+            selectedIcon: Icon(Icons.monitor_weight),
+            label: 'Weight',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.fitness_center_outlined),
-              selectedIcon: Icon(Icons.fitness_center),
-              label: 'Gym'),
+            icon: Icon(Icons.fitness_center_outlined),
+            selectedIcon: Icon(Icons.fitness_center),
+            label: 'Gym',
+          ),
         ],
       ),
     );

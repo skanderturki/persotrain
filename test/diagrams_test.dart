@@ -28,8 +28,12 @@ void main() {
   test('render contact sheets', () async {
     if (!_sheet) return;
     const cell = 200.0;
-    const ink = DiagramInk(Color(0xFF1C1C1E), Color(0xFF8A8A8A),
-        Color(0xFF6E9400), Colors.white);
+    const ink = DiagramInk(
+      Color(0xFF1C1C1E),
+      Color(0xFF8A8A8A),
+      Color(0xFF6E9400),
+      Colors.white,
+    );
     // (t, yaw, pitch); null = diagram default.
     const cols = <(double, double?, double?)>[
       (0, null, null),
@@ -53,19 +57,25 @@ void main() {
           canvas.save();
           canvas.translate(c * cell, r * cell);
           canvas.drawRect(
-              const Rect.fromLTWH(0, 0, cell, cell),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..color = const Color(0xFFDDDDDD));
-          DiagramPainter(exerciseDiagrams[list[r].name]!,
-                  AlwaysStoppedAnimation(t), ink, yaw: yaw, pitch: pitch)
-              .paint(canvas, const Size(cell, cell));
+            const Rect.fromLTWH(0, 0, cell, cell),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..color = const Color(0xFFDDDDDD),
+          );
+          DiagramPainter(
+            exerciseDiagrams[list[r].name]!,
+            AlwaysStoppedAnimation(t),
+            ink,
+            yaw: yaw,
+            pitch: pitch,
+          ).paint(canvas, const Size(cell, cell));
           canvas.restore();
         }
       }
-      final img = await rec
-          .endRecording()
-          .toImage(size.width.toInt(), size.height.toInt());
+      final img = await rec.endRecording().toImage(
+        size.width.toInt(),
+        size.height.toInt(),
+      );
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
       File('build/diagrams/$part.png')
           .writeAsBytesSync(png!.buffer.asUint8List());
