@@ -76,20 +76,30 @@ class _PersoTrainAppState extends State<PersoTrainApp>
           home: HomeShell(key: ValueKey(_lock.generation)),
           // The lock sits above every screen, so a running timer keeps
           // going underneath it.
-          builder: (context, child) => Stack(
-            children: [
-              // Hidden (not removed) while locked so nothing personal shows.
-              Offstage(offstage: !_lock.unlocked, child: child),
-              // Its own navigator gives the lock screen dialogs and tooltips.
-              if (!_lock.unlocked)
-                HeroControllerScope.none(
-                  child: Navigator(
-                    onGenerateRoute: (_) => MaterialPageRoute(
-                      builder: (_) => LockScreen(lock: _lock),
+          // Android draws the app behind its navigation buttons: keep every
+          // page, sheet and dialog above them, so nothing ends up hidden.
+          builder: (context, child) => ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            child: SafeArea(
+              top: false,
+              left: false,
+              right: false,
+              child: Stack(
+                children: [
+                  // Hidden (not removed) while locked so nothing personal shows.
+                  Offstage(offstage: !_lock.unlocked, child: child),
+                  // Its own navigator gives the lock screen dialogs and tooltips.
+                  if (!_lock.unlocked)
+                    HeroControllerScope.none(
+                      child: Navigator(
+                        onGenerateRoute: (_) => MaterialPageRoute(
+                          builder: (_) => LockScreen(lock: _lock),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

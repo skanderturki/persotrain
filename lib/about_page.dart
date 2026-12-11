@@ -143,7 +143,7 @@ class AboutPage extends StatelessWidget {
                 'shorter for light ones. Rest length made no difference to '
                 'strength in the research, so take more if you need it.',
               ),
-              _H('Weekly program (coming soon)'),
+              _H('Weekly program (Gym → My program)'),
               _P(
                 'It is built from your goal, the days and time you have, your '
                 'experience, equipment and age, and any joints to spare:',
@@ -224,7 +224,7 @@ class DataNotice extends StatelessWidget {
     children: [
       _Bullet(
         'Everything you enter is stored only on this phone: weights, workout '
-        'choices, boxing settings and program answers.',
+        'choices, logged sets, boxing settings and program answers.',
       ),
       _Bullet(
         'The app has no internet access, so it cannot send your data '
