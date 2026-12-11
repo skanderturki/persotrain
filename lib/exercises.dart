@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'exercise_info.dart';
+
 class Exercise {
   final String name;
   final String part;
@@ -131,9 +133,28 @@ List<Exercise> pickWorkout(Set<String> parts, {int count = 10, Random? rng}) {
     if (pool.isNotEmpty) picked.add(pool.removeLast());
     i++;
   }
-  // Group by body part in a sensible order for the session.
-  picked.sort((a, b) => bodyParts.indexOf(a.part) - bodyParts.indexOf(b.part));
+  sortForSession(picked);
   return picked;
+}
+
+/// Multi-joint lifts first (they gain most when done early, ACSM 2026),
+/// then single-joint and core work; body-part order within each group.
+void sortForSession(List<Exercise> list) {
+  int rank(Exercise e) {
+    final info = exerciseInfo[e.name];
+    if (info == null) return 1;
+    if (info.move == Move.core) return 2;
+    return info.compound ? 0 : 1;
+  }
+
+  // List.sort is not stable; break ties by original position.
+  final pos = {for (var i = 0; i < list.length; i++) list[i]: i};
+  list.sort((a, b) {
+    final r = rank(a) - rank(b);
+    if (r != 0) return r;
+    final p = bodyParts.indexOf(a.part) - bodyParts.indexOf(b.part);
+    return p != 0 ? p : pos[a]! - pos[b]!;
+  });
 }
 
 /// A random exercise to swap in for [workout][index]: same body part if
