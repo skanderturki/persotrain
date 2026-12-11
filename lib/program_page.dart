@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'diagrams.dart';
 import 'exercise_info.dart';
 import 'exercises.dart';
+import 'l10n.dart';
 import 'program.dart';
 import 'storage.dart';
 import 'training_log.dart';
@@ -76,8 +77,16 @@ const healthQuestions = [
   'Do you take medicine for your heart, blood pressure or blood sugar?',
 ];
 
-String summaryOf(UserProfile p) =>
-    '${goalText[p.goal]!.$1} · ${p.days} days · ${p.minutes} min';
+String summaryOf(BuildContext context, UserProfile p) =>
+    '${context.tr(goalText[p.goal]!.$1)} · '
+    '${context.tr('{n} days', {'n': p.days})} · '
+    '${context.tr('{n} min', {'n': p.minutes})}';
+
+/// A program note in the current language.
+String noteText(BuildContext context, ProgramNote n) => context.tr(n.text, {
+  ...n.args,
+  'items': n.items.map(context.tr).join(context.isArabic ? '، ' : ', '),
+});
 
 // ------------------------------------------------------------ program view
 
@@ -160,16 +169,16 @@ class _ProgramViewState extends State<ProgramView> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('Delete your program?'),
-            content: const Text('Your answers will be removed.'),
+            title: Text(c.tr('Delete your program?')),
+            content: Text(c.tr('Your answers will be removed.')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(c, false),
-                child: const Text('Cancel'),
+                child: Text(c.tr('Cancel')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(c, true),
-                child: const Text('Delete'),
+                child: Text(c.tr('Delete')),
               ),
             ],
           ),
@@ -188,9 +197,11 @@ class _ProgramViewState extends State<ProgramView> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'No other exercise fits here with your equipment and joints.',
+              context.tr(
+                'No other exercise fits here with your equipment and joints.',
+              ),
             ),
           ),
         );
@@ -246,33 +257,33 @@ class _ProgramViewState extends State<ProgramView> {
           children: [
             Expanded(
               child: Text(
-                summaryOf(s.profile),
+                summaryOf(context, s.profile),
                 style: t.titleSmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Program options',
+              tooltip: context.tr('Program options'),
               onSelected: _menu,
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'edit',
                   child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Edit answers'),
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(context.tr('Edit answers')),
                   ),
                 ),
                 PopupMenuItem(
                   value: 'vary',
                   child: ListTile(
-                    leading: Icon(Icons.shuffle),
-                    title: Text('New variation'),
+                    leading: const Icon(Icons.shuffle),
+                    title: Text(context.tr('New variation')),
                   ),
                 ),
                 PopupMenuItem(
                   value: 'delete',
                   child: ListTile(
-                    leading: Icon(Icons.delete_outline),
-                    title: Text('Delete program'),
+                    leading: const Icon(Icons.delete_outline),
+                    title: Text(context.tr('Delete program')),
                   ),
                 ),
               ],
@@ -284,16 +295,17 @@ class _ProgramViewState extends State<ProgramView> {
             icon: Icons.medical_services_outlined,
             color: scheme.errorContainer,
             onColor: scheme.onErrorContainer,
-            text:
-                'You answered yes to a health question. Check with your '
-                'doctor before starting this program.',
+            text: context.tr(
+              'You answered yes to a health question. Check with your '
+              'doctor before starting this program.',
+            ),
           ),
         for (final n in prog.notes)
           _Notice(
             icon: Icons.info_outline,
             color: scheme.secondaryContainer,
             onColor: scheme.onSecondaryContainer,
-            text: n,
+            text: noteText(context, n),
           ),
         const SizedBox(height: 8),
         _NextSession(
@@ -303,7 +315,7 @@ class _ProgramViewState extends State<ProgramView> {
           onStart: () => _start(next),
         ),
         const SizedBox(height: 20),
-        Text('Week plan', style: t.titleMedium),
+        Text(context.tr('Week plan'), style: t.titleMedium),
         const SizedBox(height: 4),
         for (final (i, d) in prog.days.indexed)
           _DayTile(
@@ -316,13 +328,15 @@ class _ProgramViewState extends State<ProgramView> {
             onReplace: (k) => _replace(i, k),
           ),
         const SizedBox(height: 20),
-        Text('Weekly sets per muscle', style: t.titleMedium),
+        Text(context.tr('Weekly sets per muscle'), style: t.titleMedium),
         const SizedBox(height: 8),
         _VolumeBars(program: prog),
         const SizedBox(height: 20),
         Text(
-          'General guidance for healthy adults, not medical advice. '
-          'How it is built: ⓘ About.',
+          context.tr(
+            'General guidance for healthy adults, not medical advice. '
+            'How it is built: ⓘ About.',
+          ),
           textAlign: TextAlign.center,
           style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
@@ -348,21 +362,23 @@ class _Intro extends StatelessWidget {
             Icon(Icons.event_note_outlined, size: 56, color: scheme.outline),
             const SizedBox(height: 16),
             Text(
-              'A weekly program made for you',
+              context.tr('A weekly program made for you'),
               textAlign: TextAlign.center,
               style: t.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              'Answer 8 short questions. Your program follows the 2026 '
-              'guidance of the American College of Sports Medicine.',
+              context.tr(
+                'Answer 8 short questions. Your program follows the 2026 '
+                'guidance of the American College of Sports Medicine.',
+              ),
               textAlign: TextAlign.center,
               style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: onStart,
-              child: const Text('Set up my program'),
+              child: Text(context.tr('Set up my program')),
             ),
           ],
         ),
@@ -434,22 +450,24 @@ class _NextSession extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'NEXT SESSION · WEEK $week',
+            context.tr('NEXT SESSION · WEEK {n}', {'n': week}),
             style: t.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
               letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 4),
-          Text(day.name, style: t.headlineSmall),
+          Text(context.tr(day.name), style: t.headlineSmall),
           Text(
-            '${day.exercises.length} exercises · '
-            'about ${day.minutes(profile).round()} min',
+            context.tr('{n} exercises · about {m} min', {
+              'n': day.exercises.length,
+              'm': day.minutes(profile).round(),
+            }),
             style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
           Text(
-            day.exercises.map((x) => x.exercise.name).join(' · '),
+            day.exercises.map((x) => context.tr(x.exercise.name)).join(' · '),
             style: t.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -458,7 +476,7 @@ class _NextSession extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onStart,
               icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Start'),
+              label: Text(context.tr('Start')),
             ),
           ),
         ],
@@ -492,11 +510,13 @@ class _DayTile extends StatelessWidget {
     return ExpansionTile(
       tilePadding: const EdgeInsets.symmetric(horizontal: 4),
       childrenPadding: const EdgeInsets.only(bottom: 8),
-      title: Text(day.name),
+      title: Text(context.tr(day.name)),
       subtitle: Text(
-        '${day.exercises.length} exercises · '
-        'about ${day.minutes(profile).round()} min'
-        '${isNext ? ' · next' : ''}',
+        context.tr('{n} exercises · about {m} min', {
+              'n': day.exercises.length,
+              'm': day.minutes(profile).round(),
+            }) +
+            (isNext ? ' · ${context.tr('next')}' : ''),
       ),
       children: [
         for (final (k, x) in day.exercises.indexed)
@@ -511,16 +531,20 @@ class _DayTile extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
             child: Text(
-              'Not filled: ${day.missing.map((s) => s.label).join(', ')}',
+              context.tr('Not filled: {items}', {
+                'items': day.missing
+                    .map((s) => context.tr(s.label))
+                    .join(context.isArabic ? '، ' : ', '),
+              }),
               style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: TextButton.icon(
             onPressed: onStart,
             icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Start this session'),
+            label: Text(context.tr('Start this session')),
           ),
         ),
       ],
@@ -555,14 +579,15 @@ class _ExerciseRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(x.name, style: t.titleSmall),
+                Text(context.tr(x.name), style: t.titleSmall),
                 Text(
-                  '${x.prescription} · rest ${formatRest(x.restBetweenSets)}',
+                  '${x.sets} × ${context.repsText(x.reps)} · '
+                  '${context.tr('rest {t}', {'t': context.restText(x.restBetweenSets)})}',
                   style: t.bodySmall,
                 ),
                 if (x.note != null)
                   Text(
-                    x.note!,
+                    context.effortText(x.note!),
                     style: t.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -572,7 +597,7 @@ class _ExerciseRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Replace',
+            tooltip: context.tr('Replace'),
             color: scheme.onSurfaceVariant,
             onPressed: onReplace,
             icon: const Icon(Icons.autorenew),
@@ -591,11 +616,11 @@ extension on _ExerciseRow {
     final a = advise(target, history);
     return Wrap(
       children: [
-        Text('Last: ', style: style),
+        Text('${context.tr('Last:')} ', style: style),
         WeightText(last.topKg, style: style),
         Text(' × ${last.sets.map((s) => s.reps).join(', ')}', style: style),
         if (a.kg != null && a.kg! > last.topKg) ...[
-          Text('  ·  Next: ', style: style),
+          Text('  ·  ${context.tr('Next:')} ', style: style),
           WeightText(
             a.kg!,
             style: style?.copyWith(fontWeight: FontWeight.w600),
@@ -629,7 +654,7 @@ class _VolumeBars extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  SizedBox(width: 92, child: Text(muscleText[m]!)),
+                  SizedBox(width: 92, child: Text(context.tr(muscleText[m]!))),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
@@ -646,7 +671,7 @@ class _VolumeBars extends StatelessWidget {
                     width: 40,
                     child: Text(
                       fmt(w[m] ?? 0),
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.end,
                       style: const TextStyle(
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
@@ -658,11 +683,16 @@ class _VolumeBars extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           target != null
-              ? 'Target: ${target.round()} or more sets per muscle, never '
-                    'more than ${maxWeeklySets.round()}. A helper muscle '
-                    'counts as half a set.'
-              : 'Bar full = ${maxWeeklySets.round()} sets, the most that '
-                    'still helps. A helper muscle counts as half a set.',
+              ? context.tr(
+                  'Target: {n} or more sets per muscle, never more than {max}. '
+                  'A helper muscle counts as half a set.',
+                  {'n': target.round(), 'max': maxWeeklySets.round()},
+                )
+              : context.tr(
+                  'Bar full = {max} sets, the most that still helps. A helper '
+                  'muscle counts as half a set.',
+                  {'max': maxWeeklySets.round()},
+                ),
           style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
@@ -752,7 +782,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Your program'),
+          title: Text(context.tr('Your program')),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(3),
             child: LinearProgressIndicator(value: (_step + 1) / _steps),
@@ -766,7 +796,10 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                   children: [
                     Text(
-                      'Question ${_step + 1} of $_steps',
+                      context.tr('Question {k} of {n}', {
+                        'k': _step + 1,
+                        'n': _steps,
+                      }),
                       style: t.labelMedium,
                     ),
                     const SizedBox(height: 4),
@@ -780,7 +813,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
                   children: [
                     if (_step > 0)
                       IconButton.outlined(
-                        tooltip: 'Back',
+                        tooltip: context.tr('Go back'),
                         onPressed: () => setState(() => _step--),
                         icon: const Icon(Icons.arrow_back),
                       ),
@@ -792,7 +825,9 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
                         ),
                         onPressed: _answered ? _next : null,
                         child: Text(
-                          _step == _steps - 1 ? 'Create my program' : 'Next',
+                          context.tr(
+                            _step == _steps - 1 ? 'Create my program' : 'Next',
+                          ),
                         ),
                       ),
                     ),
@@ -814,11 +849,11 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s, style: t.headlineSmall),
+          Text(context.tr(s), style: t.headlineSmall),
           if (sub != null) ...[
             const SizedBox(height: 4),
             Text(
-              sub,
+              context.tr(sub),
               style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
@@ -847,7 +882,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
           ),
           for (final d in [2, 3, 4, 5])
             _Choice(
-              title: '$d days',
+              title: context.tr('{n} days', {'n': d}),
               selected: _days == d,
               onTap: () => setState(() => _days = d),
             ),
@@ -857,7 +892,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
           title('How long can each session be?', 'Including the warm-up.'),
           for (final m in [30, 45, 60])
             _Choice(
-              title: '$m minutes',
+              title: context.tr('{n} minutes', {'n': m}),
               selected: _minutes == m,
               onTap: () => setState(() => _minutes = m),
             ),
@@ -886,7 +921,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
           if (_equipment != null && _equipment != Equipment.gym)
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: const Text('I have a pull-up bar'),
+              title: Text(context.tr('I have a pull-up bar')),
               value: _pullUpBar,
               onChanged: (v) => setState(() => _pullUpBar = v),
             ),
@@ -915,7 +950,7 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
             CheckboxListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(areaText[a]!),
+              title: Text(context.tr(areaText[a]!)),
               value: _avoid.contains(a),
               onChanged: (v) =>
                   setState(() => v == true ? _avoid.add(a) : _avoid.remove(a)),
@@ -931,14 +966,20 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(q, style: t.bodyLarge),
+                  Text(context.tr(q), style: t.bodyLarge),
                   const SizedBox(height: 6),
                   SegmentedButton<bool>(
                     emptySelectionAllowed: true,
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('No')),
-                      ButtonSegment(value: true, label: Text('Yes')),
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(context.tr('No')),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(context.tr('Yes')),
+                      ),
                     ],
                     selected: {if (_health[i] != null) _health[i]!},
                     onSelectionChanged: (s) =>
@@ -952,9 +993,10 @@ class _ProgramSetupPageState extends State<ProgramSetupPage> {
               icon: Icons.medical_services_outlined,
               color: scheme.errorContainer,
               onColor: scheme.onErrorContainer,
-              text:
-                  'Please check with your doctor before starting this '
-                  'program. You can still create it now.',
+              text: context.tr(
+                'Please check with your doctor before starting this '
+                'program. You can still create it now.',
+              ),
             ),
         ];
     }
@@ -991,8 +1033,8 @@ class _Choice extends StatelessWidget {
               width: 2,
             ),
           ),
-          title: Text(title),
-          subtitle: subtitle == null ? null : Text(subtitle!),
+          title: Text(context.tr(title)),
+          subtitle: subtitle == null ? null : Text(context.tr(subtitle!)),
           trailing: selected
               ? Icon(Icons.check_circle, color: scheme.primary)
               : null,

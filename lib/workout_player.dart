@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'diagrams.dart';
+import 'exercise_info.dart';
 import 'exercises.dart';
+import 'l10n.dart';
 import 'storage.dart';
 import 'training_log.dart';
 
@@ -203,7 +205,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Drag to turn · double-tap to reset',
+                              context.tr('Drag to turn · double-tap to reset'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.labelSmall?.copyWith(
@@ -215,7 +217,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                       ),
                       SizedBox(height: _logging ? 12 : 24),
                       Text(
-                        e.part.toUpperCase(),
+                        context.tr(e.part).toUpperCase(),
                         style: t.labelLarge?.copyWith(
                           color: scheme.onSurfaceVariant,
                           letterSpacing: 2,
@@ -223,7 +225,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                       ),
                       SizedBox(height: _logging ? 4 : 16),
                       Text(
-                        e.name,
+                        context.tr(e.name),
                         textAlign: TextAlign.center,
                         style: (_logging ? t.headlineSmall : t.headlineMedium)
                             ?.copyWith(fontWeight: FontWeight.w600),
@@ -246,8 +248,8 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                         onPressed: _stopRest,
                         icon: const Icon(Icons.timer_outlined),
                         label: Text(
-                          '${_betweenExercises ? 'Get ready' : 'Rest'}'
-                          '  ${_clock(_left)}  ·  Skip',
+                          '${context.tr(_betweenExercises ? 'Get ready' : 'Rest')}'
+                          '  ${_clock(_left)}  ·  ${context.tr('Skip')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -265,7 +267,8 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                         onPressed: () => _startRest(e.restBetweenSets),
                         icon: const Icon(Icons.timer_outlined),
                         label: Text(
-                          'Start rest  ${_clock(e.restBetweenSets)}',
+                          '${context.tr('Start rest')}  '
+                          '${_clock(e.restBetweenSets)}',
                           style: const TextStyle(fontSize: 16),
                         ),
                       ),
@@ -288,7 +291,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                       onPressed: () =>
                           isLast ? Navigator.pop(context, true) : _go(1),
                       child: Text(
-                        isLast ? 'Finish' : 'Next',
+                        context.tr(isLast ? 'Finish' : 'Next'),
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -309,28 +312,36 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
     return [
       const SizedBox(height: 24),
       Text(
-        '${e.sets} sets',
+        context.tr('{n} sets', {'n': e.sets}),
         style: t.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          e.reps,
+          context.repsText(e.reps),
           style: t.displayLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       Text(
-        e.isHold ? 'hold' : 'reps',
+        context.tr(e.isHold ? 'hold' : 'reps'),
         style: t.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
       if (e.note != null) ...[
         const SizedBox(height: 8),
-        Text(e.note!, textAlign: TextAlign.center, style: t.titleSmall),
+        Text(
+          context.effortText(e.note!),
+          textAlign: TextAlign.center,
+          style: t.titleSmall,
+        ),
       ],
       const SizedBox(height: 16),
       Text(
-        'Rest between sets: ${formatRest(e.restBetweenSets)}'
-        '${isLast ? '' : '\nBefore next exercise: ${formatRest(e.restAfter)}'}',
+        context.tr('Rest between sets: {t}', {
+              't': context.restText(e.restBetweenSets),
+            }) +
+            (isLast
+                ? ''
+                : '\n${context.tr('Before next exercise: {t}', {'t': context.restText(e.restAfter)})}'),
         textAlign: TextAlign.center,
         style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
@@ -348,11 +359,19 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
     return [
       const SizedBox(height: 4),
       Text(
-        '${target.sets} sets × ${e.reps}${target.hold ? '' : ' reps'}'
-        ' · rest ${formatRest(e.restBetweenSets)}',
+        context.tr(
+          target.hold
+              ? '{sets} sets × {reps} · rest {t}'
+              : '{sets} sets × {reps} reps · rest {t}',
+          {
+            'sets': target.sets,
+            'reps': context.repsText(e.reps),
+            't': context.restText(e.restBetweenSets),
+          },
+        ),
         style: t.titleMedium,
       ),
-      if (e.note != null) Text(e.note!, style: muted),
+      if (e.note != null) Text(context.effortText(e.note!), style: muted),
       const SizedBox(height: 10),
       if (_log == null)
         const SizedBox(height: 40)
@@ -362,11 +381,11 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Last time: ', style: muted),
+              Text('${context.tr('Last time:')} ', style: muted),
               if (!target.hold) WeightText(entry.last!.topKg, style: muted),
               Text(
                 target.hold
-                    ? '${entry.last!.sets.length} sets'
+                    ? context.tr('{n} sets', {'n': entry.last!.sets.length})
                     : ' × ${entry.last!.sets.map((s) => s.reps).join(', ')}',
                 style: muted,
               ),
@@ -376,7 +395,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              entry.advice!.text,
+              context.adviceText(entry.advice!),
               textAlign: TextAlign.center,
               style: t.bodyMedium,
             ),
@@ -389,8 +408,8 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _Stepper(
-                  label: formatWeight(entry.kg, lb: entry.lb),
-                  caption: 'tap to type',
+                  label: _weightLabel(e, entry),
+                  caption: context.tr('tap to type'),
                   onTap: _editWeight,
                   onMinus: entry.kg <= 0
                       ? null
@@ -411,7 +430,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                 ),
                 const SizedBox(width: 12),
                 _Stepper(
-                  label: '${entry.reps} reps',
+                  label: context.tr('{n} reps', {'n': entry.reps}),
                   onMinus: entry.reps <= 1
                       ? null
                       : () => setState(() => entry.reps--),
@@ -433,15 +452,15 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
                   avatar: const Icon(Icons.check, size: 16),
                   label: Text(
                     target.hold
-                        ? 'Set ${k + 1}'
-                        : '${s.kg == 0 ? 'BW' : formatNumber(s.lb ? kgToLb(s.kg) : s.kg)}'
+                        ? context.tr('Set {n}', {'n': k + 1})
+                        : '${s.kg == 0 ? context.tr('BW') : formatNumber(s.lb ? kgToLb(s.kg) : s.kg)}'
                               ' × ${s.reps}',
                   ),
                 ),
               ActionChip(
                 visualDensity: VisualDensity.compact,
                 avatar: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo'),
+                label: Text(context.tr('Undo')),
                 onPressed: _undoSet,
               ),
             ],
@@ -449,6 +468,16 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
         ],
       ],
     ];
+  }
+
+  /// 0 kg means bodyweight (or just the band) only for exercises that are
+  /// not loaded; for barbells, dumbbells and machines it means "not set".
+  String _weightLabel(Exercise e, _Entry entry) {
+    if (entry.kg > 0) return context.weightText(entry.kg, lb: entry.lb);
+    final equip = exerciseInfo[e.name]?.equip ?? const <Equip>{};
+    const loaded = {Equip.barbell, Equip.dumbbell, Equip.machine, Equip.cable};
+    if (equip.any(loaded.contains)) return context.tr('Set weight');
+    return context.tr(equip.contains(Equip.band) ? 'Band' : 'Bodyweight');
   }
 
   Widget _logButton(Exercise e) {
@@ -461,9 +490,14 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
       icon: const Icon(Icons.check),
       label: Text(
         all
-            ? 'Log an extra set'
-            : 'Log set ${done + 1} of ${target.sets}'
-                  '${done + 1 < target.sets ? '  ·  rest ${_clock(e.restBetweenSets)}' : ''}',
+            ? context.tr('Log an extra set')
+            : context.tr('Log set {k} of {n}', {
+                    'k': done + 1,
+                    'n': target.sets,
+                  }) +
+                  (done + 1 < target.sets
+                      ? '  ·  ${context.tr('rest {t}', {'t': _clock(e.restBetweenSets)})}'
+                      : ''),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 16),
@@ -543,12 +577,12 @@ class _WeightTextState extends State<WeightText> {
 
   @override
   Widget build(BuildContext context) => widget.kg == 0
-      ? Text('Bodyweight', style: widget.style)
+      ? Text(context.tr('Bodyweight'), style: widget.style)
       : GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _lb = !_lb),
           child: Text(
-            formatWeight(widget.kg, lb: _lb),
+            context.weightText(widget.kg, lb: _lb),
             style: (widget.style ?? const TextStyle()).copyWith(
               decoration: TextDecoration.underline,
               decorationStyle: TextDecorationStyle.dotted,
@@ -592,7 +626,7 @@ class _WeightDialogState extends State<_WeightDialog> {
   Widget build(BuildContext context) {
     final v = _value;
     return AlertDialog(
-      title: const Text('Weight'),
+      title: Text(context.tr('Weight')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -604,18 +638,20 @@ class _WeightDialogState extends State<_WeightDialog> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             ],
             decoration: InputDecoration(
-              hintText: '0 = bodyweight',
-              suffixText: _lb ? 'lb' : 'kg',
-              errorText: v == null ? 'Enter a number up to 1000' : null,
+              hintText: context.tr('0 = bodyweight'),
+              suffixText: context.tr(_lb ? 'lb' : 'kg'),
+              errorText: v == null
+                  ? context.tr('Enter a number up to 1000')
+                  : null,
             ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('kg')),
-              ButtonSegment(value: true, label: Text('lb')),
+            segments: [
+              ButtonSegment(value: false, label: Text(context.tr('kg'))),
+              ButtonSegment(value: true, label: Text(context.tr('lb'))),
             ],
             selected: {_lb},
             // Switching the unit keeps the number typed: the plates in front
@@ -627,13 +663,13 @@ class _WeightDialogState extends State<_WeightDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         FilledButton(
           onPressed: v == null
               ? null
               : () => Navigator.pop(context, (_lb ? lbToKg(v) : v, _lb)),
-          child: const Text('OK'),
+          child: Text(context.tr('OK')),
         ),
       ],
     );

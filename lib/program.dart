@@ -225,11 +225,29 @@ class Program {
   final UserProfile profile;
   final int seed;
   final List<ProgramDay> days;
-  final List<String> notes;
+  final List<ProgramNote> notes;
 
   Program(this.profile, this.seed, this.days, this.notes);
 
   Map<Muscle, double> get weeklySets => weeklySetsOf(days);
+}
+
+/// A note shown above the program. [text] is English with `{name}`
+/// placeholders filled from [args]; [items] (slot labels) are translated
+/// one by one and joined into `{items}`.
+class ProgramNote {
+  final String text;
+  final Map<String, Object> args;
+  final List<String> items;
+  const ProgramNote(this.text, [this.args = const {}, this.items = const []]);
+
+  /// English, for tests and logs.
+  @override
+  String toString() {
+    var s = text.replaceAll('{items}', items.join(', '));
+    args.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
+    return s;
+  }
 }
 
 /// Muscles that must reach the weekly targets.
@@ -727,14 +745,21 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
   if (p.goal == Goal.muscle) g.balance(days);
   g.cap(days);
 
-  final notes = <String>[];
+  final notes = <ProgramNote>[];
   if (p.older) {
-    notes.add('Balance and quick-step exercises added for your age group.');
+    notes.add(
+      const ProgramNote(
+        'Balance and quick-step exercises added for your age group.',
+      ),
+    );
   }
   if (p.fullBodyOnly && p.days > 3) {
     notes.add(
-      'Full-body sessions on ${days.length} days. On your other days: '
-      'a brisk walk and the balance exercises.',
+      ProgramNote(
+        'Full-body sessions on {n} days. On your other days: a brisk walk '
+        'and the balance exercises.',
+        {'n': days.length},
+      ),
     );
   }
   final missing = {
@@ -743,8 +768,11 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
   };
   if (missing.isNotEmpty) {
     notes.add(
-      'No exercise fits your equipment and joints for: '
-      '${missing.join(', ')}.',
+      ProgramNote(
+        'No exercise fits your equipment and joints for: {items}.',
+        const {},
+        missing.toList(),
+      ),
     );
   }
   if (p.goal == Goal.muscle) {
@@ -752,8 +780,11 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
     final target = muscleTarget(p.experience);
     if (majorMuscles.any((m) => (w[m] ?? 0) < target)) {
       notes.add(
-        'To reach ${target.round()} sets per muscle each week, '
-        'choose more days or longer sessions.',
+        ProgramNote(
+          'To reach {n} sets per muscle each week, choose more days or '
+          'longer sessions.',
+          {'n': target.round()},
+        ),
       );
     }
   }

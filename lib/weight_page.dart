@@ -3,10 +3,10 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import 'about_page.dart';
 import 'app_lock.dart';
+import 'l10n.dart';
 import 'storage.dart';
 
 class WeightPage extends StatefulWidget {
@@ -53,7 +53,7 @@ class _WeightPageState extends State<WeightPage> {
         }
 
         return AlertDialog(
-          title: Text(DateFormat('EEEE d MMMM').format(day)),
+          title: Text(ctx.date(day, 'EEEE d MMMM')),
           content: TextField(
             controller: controller,
             autofocus: true,
@@ -61,20 +61,20 @@ class _WeightPageState extends State<WeightPage> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             ],
-            decoration: const InputDecoration(suffixText: 'kg'),
+            decoration: InputDecoration(suffixText: ctx.tr('kg')),
             onSubmitted: (_) => submit(),
           ),
           actions: [
             if (existing != null)
               TextButton(
                 onPressed: () => Navigator.pop(ctx, const _EditResult(null)),
-                child: const Text('Clear'),
+                child: Text(ctx.tr('Clear')),
               ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(ctx.tr('Cancel')),
             ),
-            FilledButton(onPressed: submit, child: const Text('Save')),
+            FilledButton(onPressed: submit, child: Text(ctx.tr('Save'))),
           ],
         );
       },
@@ -101,11 +101,15 @@ class _WeightPageState extends State<WeightPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Weight'),
+        title: Text(context.tr('Weight')),
         actions: [
           IconButton(
-            tooltip: 'Chart',
-            icon: const Icon(Icons.show_chart),
+            tooltip: context.tr('Chart'),
+            // A rising line, not mirrored in Arabic.
+            icon: const Icon(
+              Icons.show_chart,
+              textDirection: TextDirection.ltr,
+            ),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -115,7 +119,7 @@ class _WeightPageState extends State<WeightPage> {
           ),
           const AboutButton(),
           PopupMenuButton<String>(
-            tooltip: 'More',
+            tooltip: context.tr('More'),
             onSelected: (v) {
               if (v == 'lock') AppLockScope.of(context).lockNow();
               if (v == 'code') {
@@ -125,19 +129,19 @@ class _WeightPageState extends State<WeightPage> {
                 );
               }
             },
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'lock',
                 child: ListTile(
-                  leading: Icon(Icons.lock_outline),
-                  title: Text('Lock now'),
+                  leading: const Icon(Icons.lock_outline),
+                  title: Text(context.tr('Lock now')),
                 ),
               ),
               PopupMenuItem(
                 value: 'code',
                 child: ListTile(
-                  leading: Icon(Icons.pin_outlined),
-                  title: Text('Change unlock code'),
+                  leading: const Icon(Icons.pin_outlined),
+                  title: Text(context.tr('Change unlock code')),
                 ),
               ),
             ],
@@ -179,7 +183,7 @@ class _WeightPageState extends State<WeightPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      DateFormat('d MMM').format(day),
+                      context.date(day, 'd MMM'),
                       style: Theme.of(context).textTheme.labelSmall
                           ?.copyWith(color: dateColor),
                     ),
@@ -219,8 +223,8 @@ class WeightChartPage extends StatelessWidget {
 
     Widget body;
     if (entries.length < 2) {
-      body = const Center(
-        child: Text('Enter at least two days to see a chart.'),
+      body = Center(
+        child: Text(context.tr('Enter at least two days to see a chart.')),
       );
     } else {
       final first = DateTime.parse(entries.first.key);
@@ -253,7 +257,7 @@ class WeightChartPage extends StatelessWidget {
         axis.bottom,
         axis.top,
       ].map((v) => measure(axis.label(v)).width).reduce(max);
-      final xLabel = measure('30 Dec');
+      final xLabel = measure(context.date(DateTime(2026, 12, 30), 'd MMM'));
       final xLabelHeight = xLabel.height;
 
       body = Padding(
@@ -296,8 +300,10 @@ class WeightChartPage extends StatelessWidget {
                   getTitlesWidget: (v, meta) => Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      DateFormat('d MMM')
-                          .format(first.add(Duration(days: v.round()))),
+                      context.date(
+                        first.add(Duration(days: v.round())),
+                        'd MMM',
+                      ),
                       style: labelStyle,
                     ),
                   ),
@@ -309,7 +315,8 @@ class WeightChartPage extends StatelessWidget {
                 getTooltipItems: (spots) => spots
                     .map(
                       (s) => LineTooltipItem(
-                        '${DateFormat('d MMM').format(first.add(Duration(days: s.x.round())))}\n${s.y.toStringAsFixed(1)} kg',
+                        '${context.date(first.add(Duration(days: s.x.round())), 'd MMM')}\n'
+                        '${s.y.toStringAsFixed(1)} ${context.tr('kg')}',
                         TextStyle(color: scheme.onInverseSurface),
                       ),
                     )
@@ -342,7 +349,7 @@ class WeightChartPage extends StatelessWidget {
         : entries.last.value - entries.first.value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: AppBar(title: Text(context.tr('Progress'))),
       body: SafeArea(
         top: false,
         child: Column(
@@ -352,18 +359,31 @@ class WeightChartPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Row(
                   children: [
-                    _Stat(label: 'Latest', value: '$latest kg'),
+                    _Stat(
+                      label: context.tr('Latest'),
+                      value: '$latest ${context.tr('kg')}',
+                    ),
                     if (change != null)
                       _Stat(
-                        label: 'Change',
+                        label: context.tr('Change'),
                         value:
-                            '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} kg',
+                            '${change >= 0 ? '+' : ''}${change.toStringAsFixed(1)} '
+                            '${context.tr('kg')}',
                       ),
-                    _Stat(label: 'Entries', value: '${entries.length}'),
+                    _Stat(
+                      label: context.tr('Entries'),
+                      value: '${entries.length}',
+                    ),
                   ],
                 ),
               ),
-            Expanded(child: body),
+            // Time runs left to right on the chart in both languages.
+            Expanded(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: body,
+              ),
+            ),
           ],
         ),
       ),

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'about_page.dart';
 import 'boxing.dart';
 import 'diagrams.dart';
+import 'l10n.dart';
 import 'sounds.dart';
 import 'storage.dart';
 
@@ -65,15 +66,15 @@ class _BoxingPageState extends State<BoxingPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Boxing'),
+        title: Text(context.tr('Boxing')),
         actions: [
           IconButton(
-            tooltip: 'Punch numbers',
+            tooltip: context.tr('Punch numbers'),
             icon: const Icon(Icons.help_outline),
             onPressed: () => showPunchGuide(context),
           ),
           IconButton(
-            tooltip: 'Shuffle',
+            tooltip: context.tr('Shuffle'),
             icon: const Icon(Icons.shuffle),
             onPressed: () => setState(() => _drills = pickDrills(_s.rounds)),
           ),
@@ -81,7 +82,7 @@ class _BoxingPageState extends State<BoxingPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Start',
+        tooltip: context.tr('Start'),
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(
@@ -100,16 +101,16 @@ class _BoxingPageState extends State<BoxingPage> {
                 children: [
                   SegmentedButton<bool>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: true,
-                        icon: Icon(Icons.sports_mma),
-                        label: Text('Heavy bag'),
+                        icon: const Icon(Icons.sports_mma),
+                        label: Text(context.tr('Heavy bag')),
                       ),
                       ButtonSegment(
                         value: false,
-                        icon: Icon(Icons.accessibility_new),
-                        label: Text('Shadow'),
+                        icon: const Icon(Icons.accessibility_new),
+                        label: Text(context.tr('Shadow')),
                       ),
                     ],
                     selected: {_s.bag},
@@ -159,8 +160,11 @@ class _BoxingPageState extends State<BoxingPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'About $minutes min · bell starts and ends each round, '
-                    'clapper at 10 s left',
+                    context.tr(
+                      'About {n} min · bell starts and ends each round, '
+                      'clapper at 10 s left',
+                      {'n': minutes},
+                    ),
                     textAlign: TextAlign.center,
                     style: t.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -195,7 +199,7 @@ class _BoxingPageState extends State<BoxingPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Round ${i + 1}',
+                              context.tr('Round {n}', {'n': i + 1}),
                               style: t.labelSmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -205,7 +209,7 @@ class _BoxingPageState extends State<BoxingPage> {
                             width: 32,
                             height: 32,
                             child: IconButton(
-                              tooltip: 'Replace',
+                              tooltip: context.tr('Replace'),
                               padding: EdgeInsets.zero,
                               iconSize: 18,
                               color: scheme.onSurfaceVariant,
@@ -226,7 +230,7 @@ class _BoxingPageState extends State<BoxingPage> {
                         ),
                       ),
                       Text(
-                        d.name,
+                        context.tr(d.name),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: t.titleSmall?.copyWith(
@@ -235,14 +239,14 @@ class _BoxingPageState extends State<BoxingPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        d.calls,
+                        callsText(context, d.calls),
                         style: t.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1,
                         ),
                       ),
                       Text(
-                        describeCalls(d.calls),
+                        describeCalls(d.calls, context.tr),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(
@@ -285,7 +289,7 @@ class _Stepper extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            label,
+            context.tr(label),
             style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           Row(
@@ -293,7 +297,7 @@ class _Stepper extends StatelessWidget {
               IconButton(
                 visualDensity: dense,
                 iconSize: 20,
-                tooltip: 'Less',
+                tooltip: context.tr('Less'),
                 onPressed: onMinus,
                 icon: const Icon(Icons.remove),
               ),
@@ -312,7 +316,7 @@ class _Stepper extends StatelessWidget {
               IconButton(
                 visualDensity: dense,
                 iconSize: 20,
-                tooltip: 'More',
+                tooltip: context.tr('More'),
                 onPressed: onPlus,
                 icon: const Icon(Icons.add),
               ),
@@ -327,6 +331,16 @@ class _Stepper extends StatelessWidget {
 // ---------------------------------------------------------------- guide
 
 /// Explains the punch numbers, each with a small looping animation.
+/// Call codes as shown ("1-2", "slip · roll", "3b"): the word codes are
+/// translated, numbers stay.
+String callsText(BuildContext context, String calls) {
+  final s = calls.replaceAllMapped(
+    RegExp('slip|roll|pull'),
+    (m) => context.tr(m[0]!),
+  );
+  return context.isArabic ? ltrNumbers(s) : s;
+}
+
 Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
   context: context,
   isScrollControlled: true,
@@ -344,15 +358,13 @@ Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           Text(
-            'Punch numbers',
+            context.tr('Punch numbers'),
             style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text(
-            'Coaches call combinations by number. 1-2-3-1 means jab, '
-            'cross, lead hook, jab, thrown one after the other.\n'
-            'For a right-hander the lead hand is the left (in front) and '
-            'the rear hand is the right. Left-handers swap sides.',
+            '${ltrNumbers(context.tr('Coaches call combinations by number. 1-2-3-1 means jab, cross, lead hook, jab, thrown one after the other.'))}\n'
+            '${context.tr('For a right-hander the lead hand is the left (in front) and the rear hand is the right. Left-handers swap sides.')}',
             style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -372,7 +384,7 @@ Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        m.code,
+                        callsText(context, m.code),
                         style: t.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -385,13 +397,13 @@ Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          m.name,
+                          context.tr(m.name),
                           style: t.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
-                          m.how,
+                          context.tr(m.how),
                           style: t.bodyMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -515,9 +527,12 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
               : (dark ? _roundColorDark : _roundColorLight))
         : _restColor;
     final title = switch (ph.kind) {
-      PhaseKind.getReady => 'GET READY',
-      PhaseKind.round => 'ROUND ${ph.round} / ${s.rounds}',
-      PhaseKind.rest => 'REST',
+      PhaseKind.getReady => context.tr('GET READY'),
+      PhaseKind.round => context.tr('ROUND {k} / {n}', {
+        'k': ph.round,
+        'n': s.rounds,
+      }),
+      PhaseKind.rest => context.tr('REST'),
       PhaseKind.done => '',
     };
     final drill =
@@ -580,7 +595,7 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                                   ),
                                   if (paused)
                                     Text(
-                                      'PAUSED',
+                                      context.tr('PAUSED'),
                                       style: t.labelLarge?.copyWith(
                                         letterSpacing: 2,
                                         color: scheme.onSurfaceVariant,
@@ -609,7 +624,10 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        inRound ? drill.calls : 'NEXT · ${drill.calls}',
+                        inRound
+                            ? callsText(context, drill.calls)
+                            : '${context.tr('NEXT')} · '
+                                  '${callsText(context, drill.calls)}',
                         style: t.labelLarge?.copyWith(
                           letterSpacing: 2,
                           color: scheme.onSurfaceVariant,
@@ -626,12 +644,12 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                 ),
               ),
               Text(
-                drill.name,
+                context.tr(drill.name),
                 textAlign: TextAlign.center,
                 style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               ),
               Text(
-                describeCalls(drill.calls),
+                describeCalls(drill.calls, context.tr),
                 textAlign: TextAlign.center,
                 style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
@@ -645,7 +663,7 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                 ),
               ),
               Text(
-                drill.tip,
+                context.tr(drill.tip),
                 textAlign: TextAlign.center,
                 style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
@@ -653,7 +671,7 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
               Row(
                 children: [
                   IconButton.outlined(
-                    tooltip: 'Stop',
+                    tooltip: context.tr('Stop'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.stop_rounded),
                   ),
@@ -668,14 +686,14 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                         paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                       ),
                       label: Text(
-                        paused ? 'Resume' : 'Pause',
+                        context.tr(paused ? 'Resume' : 'Pause'),
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   IconButton.outlined(
-                    tooltip: 'Skip',
+                    tooltip: context.tr('Skip'),
                     onPressed: _skip,
                     icon: const Icon(Icons.skip_next_rounded),
                   ),
@@ -702,12 +720,15 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
               Icon(Icons.sports_mma, size: 72, color: scheme.primary),
               const SizedBox(height: 16),
               Text(
-                'Workout done',
+                context.tr('Workout done'),
                 style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text(
-                '${s.rounds} rounds of ${clock(s.roundSeconds)}',
+                context.tr('{n} rounds of {t}', {
+                  'n': s.rounds,
+                  't': clock(s.roundSeconds),
+                }),
                 style: t.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const Spacer(),
@@ -716,7 +737,10 @@ class _BoxingTimerPageState extends State<BoxingTimerPage> {
                   minimumSize: const Size.fromHeight(56),
                 ),
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Finish', style: TextStyle(fontSize: 18)),
+                child: Text(
+                  context.tr('Finish'),
+                  style: const TextStyle(fontSize: 18),
+                ),
               ),
             ],
           ),

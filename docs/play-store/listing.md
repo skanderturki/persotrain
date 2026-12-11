@@ -51,7 +51,15 @@ Text to paste into Play Console, and answers for the App content forms.
 
 - App icon: `icon-512.png` (512 × 512)
 - Feature graphic: `feature-graphic-1024x500.png`
-- Phone screenshots: `screenshots/` (at least 2; 9:16 or 16:9)
+- Phone screenshots: `screenshots/`, 7 images, 1080 × 2160 (Play allows at most 2:1).
+  Upload them in this order:
+  1. `1-quick-workout.png`
+  2. `3-weekly-program.png`
+  3. `4-week-plan.png`
+  4. `5-log-weights.png`
+  5. `2-exercise-player.png`
+  6. `6-boxing-rounds.png`
+  7. `7-punch-numbers.png`
 
 ## App content (Policy → App content)
 

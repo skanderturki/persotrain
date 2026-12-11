@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'about_page.dart';
 import 'diagrams.dart';
 import 'exercises.dart';
+import 'l10n.dart';
 import 'program_page.dart';
 import 'storage.dart';
 import 'workout_player.dart';
@@ -46,8 +47,10 @@ class _GymPageState extends State<GymPage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('No other exercises left for these body parts.'),
+          SnackBar(
+            content: Text(
+              context.tr('No other exercises left for these body parts.'),
+            ),
           ),
         );
       return;
@@ -70,11 +73,11 @@ class _GymPageState extends State<GymPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gym'),
+        title: Text(context.tr('Gym')),
         actions: [
           if (!_program)
             IconButton(
-              tooltip: 'Shuffle',
+              tooltip: context.tr('Shuffle'),
               icon: const Icon(Icons.shuffle),
               onPressed: _parts.isEmpty ? null : () => setState(_regenerate),
             ),
@@ -84,7 +87,7 @@ class _GymPageState extends State<GymPage> {
       floatingActionButton: _program || _workout.isEmpty
           ? null
           : FloatingActionButton(
-              tooltip: 'Start',
+              tooltip: context.tr('Start'),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -100,9 +103,15 @@ class _GymPageState extends State<GymPage> {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Quick workout')),
-                ButtonSegment(value: true, label: Text('My program')),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(context.tr('Quick workout')),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(context.tr('My program')),
+                ),
               ],
               selected: {_program},
               onSelectionChanged: (s) => setState(() => _program = s.first),
@@ -124,7 +133,7 @@ class _GymPageState extends State<GymPage> {
         children: [
           for (final p in bodyParts)
             FilterChip(
-              label: Text(p),
+              label: Text(context.tr(p)),
               selected: _parts.contains(p),
               onSelected: (_) => _toggle(p),
               showCheckmark: false,
@@ -136,7 +145,7 @@ class _GymPageState extends State<GymPage> {
       child: _workout.isEmpty
           ? Center(
               child: Text(
-                'Pick the body parts for today.',
+                context.tr('Pick the body parts for today.'),
                 style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
             )
@@ -164,7 +173,7 @@ class _GymPageState extends State<GymPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${i + 1}  ·  ${e.part}',
+                              '${i + 1}  ·  ${context.tr(e.part)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.labelSmall?.copyWith(
@@ -176,7 +185,7 @@ class _GymPageState extends State<GymPage> {
                             width: 32,
                             height: 32,
                             child: IconButton(
-                              tooltip: 'Replace',
+                              tooltip: context.tr('Replace'),
                               padding: EdgeInsets.zero,
                               iconSize: 18,
                               color: scheme.onSurfaceVariant,
@@ -193,7 +202,7 @@ class _GymPageState extends State<GymPage> {
                         ),
                       ),
                       Text(
-                        e.name,
+                        context.tr(e.name),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: t.titleSmall?.copyWith(
@@ -201,7 +210,10 @@ class _GymPageState extends State<GymPage> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(e.prescription, style: t.bodySmall),
+                      Text(
+                        '${e.sets} × ${context.repsText(e.reps)}',
+                        style: t.bodySmall,
+                      ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
@@ -213,7 +225,9 @@ class _GymPageState extends State<GymPage> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              'Rest ${formatRest(e.restBetweenSets)}',
+                              context.tr('Rest {t}', {
+                                't': context.restText(e.restBetweenSets),
+                              }),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.bodySmall?.copyWith(

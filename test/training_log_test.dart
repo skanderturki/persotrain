@@ -157,4 +157,33 @@ void main() {
     // Leave the screen so the rest timer is cancelled.
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('first session: loaded lifts ask for a weight', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    Future<void> show(String name, String part) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: WorkoutPlayer(
+            exercises: [Exercise(name, part, 3, '8–12', rest: 90)],
+            targets: const [t],
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await show('Leg Press', 'Legs');
+    expect(find.text('Set weight'), findsOneWidget);
+    await show('Push-Ups', 'Chest');
+    expect(find.text('Bodyweight'), findsOneWidget);
+    await show('Band Row', 'Back');
+    expect(find.text('Band'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

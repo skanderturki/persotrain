@@ -191,18 +191,24 @@ final punchMoves = <PunchMove>[
 ];
 
 /// "1b-2-3" -> "Jab to the body · Cross · Lead hook".
-String describeCalls(String calls) {
+/// [tr] translates the English names (identity by default).
+String describeCalls(String calls, [String Function(String) tr = _same]) {
   final names = {for (final m in punchMoves) m.code: m.name};
   return calls
       .split(RegExp(r'\s*[-·]\s*'))
       .where((t) => t.isNotEmpty)
       .map((t) {
         final body = RegExp(r'^(\d)b$').firstMatch(t);
-        if (body != null) return '${names[body[1]]} to the body';
-        return names[t] ?? t;
+        if (body != null) {
+          return tr('{name} to the body')
+              .replaceAll('{name}', tr(names[body[1]]!));
+        }
+        return names[t] == null ? t : tr(names[t]!);
       })
       .join(' · ');
 }
+
+String _same(String s) => s;
 
 final boxingDrills = <BoxingDrill>[
   BoxingDrill(

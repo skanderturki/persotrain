@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
+
 enum LockStatus { loading, create, locked, unlocked }
 
 class AppLock extends ChangeNotifier {
@@ -190,19 +192,21 @@ class _LockScreenState extends State<LockScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Forgot your code?'),
-        content: const Text(
-          'The only way back in is to erase all PersoTrain data on this '
-          'phone: your weights, settings and the code. This cannot be undone.',
+        title: Text(ctx.tr('Forgot your code?')),
+        content: Text(
+          ctx.tr(
+            'The only way back in is to erase all PersoTrain data on this '
+            'phone: your weights, settings and the code. This cannot be undone.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Erase everything'),
+            child: Text(ctx.tr('Erase everything')),
           ),
         ],
       ),
@@ -220,17 +224,22 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final creating = lock.status == LockStatus.create;
     final blocked = lock.isBlocked;
-    final title = creating
-        ? (_first == null ? 'Create an unlock code' : 'Enter it again')
-        : 'Enter your code';
+    final title = context.tr(
+      creating
+          ? (_first == null ? 'Create an unlock code' : 'Enter it again')
+          : 'Enter your code',
+    );
     final subtitle = creating
-        ? 'Your weight is private. You will need this code to open '
-              'PersoTrain.'
+        ? context.tr(
+            'Your weight is private. You will need this code to open '
+            'PersoTrain.',
+          )
         : null;
     final message = blocked
-        ? 'Too many tries. Wait '
-              '${lock.blockedUntil!.difference(DateTime.now()).inSeconds + 1} s.'
-        : _message;
+        ? context.tr('Too many tries. Wait {n} s.', {
+            'n': lock.blockedUntil!.difference(DateTime.now()).inSeconds + 1,
+          })
+        : (_message == null ? null : context.tr(_message!));
 
     return CodePad(
       key: ValueKey((creating, _first)),
@@ -241,7 +250,10 @@ class _LockScreenState extends State<LockScreen> {
       onSubmit: _submit,
       footer: creating
           ? null
-          : TextButton(onPressed: _forgot, child: const Text('Forgot code?')),
+          : TextButton(
+              onPressed: _forgot,
+              child: Text(context.tr('Forgot code?')),
+            ),
     );
   }
 }
@@ -286,9 +298,9 @@ class _ChangeCodePageState extends State<ChangeCodePage> {
         }
         await lock.setCode(code);
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Unlock code changed')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.tr('Unlock code changed'))),
+          );
           Navigator.pop(context);
         }
     }
@@ -298,15 +310,17 @@ class _ChangeCodePageState extends State<ChangeCodePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Change code')),
+      appBar: AppBar(title: Text(context.tr('Change code'))),
       body: CodePad(
         key: ValueKey(_step),
-        title: const [
-          'Enter your current code',
-          'Enter a new code',
-          'Enter it again',
-        ][_step],
-        message: _message,
+        title: context.tr(
+          const [
+            'Enter your current code',
+            'Enter a new code',
+            'Enter it again',
+          ][_step],
+        ),
+        message: _message == null ? null : context.tr(_message!),
         onSubmit: _submit,
       ),
     );
@@ -460,26 +474,34 @@ class _CodePadState extends State<CodePad> with SingleTickerProviderStateMixin {
             ),
           ),
           const Spacer(),
-          for (final row in const [
-            ['1', '2', '3'],
-            ['4', '5', '6'],
-            ['7', '8', '9'],
-          ])
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [for (final d in row) key(d)],
+          // A keypad reads 1-2-3 left to right in Arabic too.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              children: [
+                for (final row in const [
+                  ['1', '2', '3'],
+                  ['4', '5', '6'],
+                  ['7', '8', '9'],
+                ])
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [for (final d in row) key(d)],
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    const SizedBox(width: 76),
+                    key('0'),
+                    _Key(
+                      onTap: _code.isEmpty ? null : _back,
+                      tooltip: context.tr('Delete'),
+                      child: const Icon(Icons.backspace_outlined),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              const SizedBox(width: 76),
-              key('0'),
-              _Key(
-                onTap: _code.isEmpty ? null : _back,
-                tooltip: 'Delete',
-                child: const Icon(Icons.backspace_outlined),
-              ),
-            ],
           ),
           const SizedBox(height: 8),
           SizedBox(height: 48, child: widget.footer),

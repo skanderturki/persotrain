@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'about_page.dart';
 import 'app_lock.dart';
 import 'boxing_page.dart';
 import 'gym_page.dart';
+import 'l10n.dart';
 import 'storage.dart';
 import 'weight_page.dart';
 
@@ -38,6 +40,7 @@ class _PersoTrainAppState extends State<PersoTrainApp>
     // back button is swallowed here instead of popping screens underneath.
     WidgetsBinding.instance.addObserver(this);
     _lock.load();
+    Storage.loadLanguage().then((l) => appLanguage.value = l);
   }
 
   @override
@@ -68,36 +71,52 @@ class _PersoTrainAppState extends State<PersoTrainApp>
       lock: _lock,
       child: ListenableBuilder(
         listenable: _lock,
-        builder: (context, _) => MaterialApp(
-          title: 'PersoTrain',
-          debugShowCheckedModeBanner: false,
-          theme: _theme(Brightness.light),
-          darkTheme: _theme(Brightness.dark),
-          home: HomeShell(key: ValueKey(_lock.generation)),
-          // The lock sits above every screen, so a running timer keeps
-          // going underneath it.
-          // Android draws the app behind its navigation buttons: keep every
-          // page, sheet and dialog above them, so nothing ends up hidden.
-          builder: (context, child) => ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            child: SafeArea(
-              top: false,
-              left: false,
-              right: false,
-              child: Stack(
-                children: [
-                  // Hidden (not removed) while locked so nothing personal shows.
-                  Offstage(offstage: !_lock.unlocked, child: child),
-                  // Its own navigator gives the lock screen dialogs and tooltips.
-                  if (!_lock.unlocked)
-                    HeroControllerScope.none(
-                      child: Navigator(
-                        onGenerateRoute: (_) => MaterialPageRoute(
-                          builder: (_) => LockScreen(lock: _lock),
+        builder: (context, _) => ValueListenableBuilder(
+          valueListenable: appLanguage,
+          builder: (context, language, _) => MaterialApp(
+            title: 'PersoTrain',
+            // English or Arabic (right-to-left), following the phone unless
+            // the user picked one in About.
+            locale: language == AppLanguage.system
+                ? null
+                : resolveLocale(language, null),
+            supportedLocales: supportedLocales,
+            localeResolutionCallback: (device, _) =>
+                resolveLocale(AppLanguage.system, device),
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            debugShowCheckedModeBanner: false,
+            theme: _theme(Brightness.light),
+            darkTheme: _theme(Brightness.dark),
+            home: HomeShell(key: ValueKey(_lock.generation)),
+            // The lock sits above every screen, so a running timer keeps
+            // going underneath it.
+            // Android draws the app behind its navigation buttons: keep every
+            // page, sheet and dialog above them, so nothing ends up hidden.
+            builder: (context, child) => ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: SafeArea(
+                top: false,
+                left: false,
+                right: false,
+                child: Stack(
+                  children: [
+                    // Hidden (not removed) while locked so nothing personal shows.
+                    Offstage(offstage: !_lock.unlocked, child: child),
+                    // Its own navigator gives the lock screen dialogs and tooltips.
+                    if (!_lock.unlocked)
+                      HeroControllerScope.none(
+                        child: Navigator(
+                          onGenerateRoute: (_) => MaterialPageRoute(
+                            builder: (_) => LockScreen(lock: _lock),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -170,21 +189,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onDestinationSelected: (i) => setState(() => _index = i),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
         height: 60,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.monitor_weight_outlined),
-            selectedIcon: Icon(Icons.monitor_weight),
-            label: 'Weight',
+            icon: const Icon(Icons.monitor_weight_outlined),
+            selectedIcon: const Icon(Icons.monitor_weight),
+            label: context.tr('Weight'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.fitness_center_outlined),
-            selectedIcon: Icon(Icons.fitness_center),
-            label: 'Gym',
+            icon: const Icon(Icons.fitness_center_outlined),
+            selectedIcon: const Icon(Icons.fitness_center),
+            label: context.tr('Gym'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.sports_mma_outlined),
-            selectedIcon: Icon(Icons.sports_mma),
-            label: 'Boxing',
+            icon: const Icon(Icons.sports_mma_outlined),
+            selectedIcon: const Icon(Icons.sports_mma),
+            label: context.tr('Boxing'),
           ),
         ],
       ),

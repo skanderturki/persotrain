@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'l10n.dart';
+import 'storage.dart';
+
 /// Estimated maximum heart rate (Tanaka, Monahan & Seals 2001).
 int estimatedMaxHeartRate(int age) => (208 - 0.7 * age).round();
 
@@ -96,7 +99,7 @@ class AboutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'About',
+    tooltip: context.tr('About'),
     icon: const Icon(Icons.info_outline),
     onPressed: () => Navigator.push(
       context,
@@ -111,10 +114,15 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About PersoTrain')),
+      appBar: AppBar(title: Text(context.tr('About PersoTrain'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
+          const _Section(
+            icon: Icons.translate,
+            title: 'Language',
+            children: [LanguagePicker()],
+          ),
           const _Section(
             icon: Icons.science_outlined,
             title: 'How workouts are chosen',
@@ -205,7 +213,7 @@ class AboutPage extends StatelessWidget {
                 context: context,
                 applicationName: 'PersoTrain',
               ),
-              child: const Text('Open-source licences'),
+              child: Text(context.tr('Open-source licences')),
             ),
           ),
         ],
@@ -317,9 +325,9 @@ class _HeartRateGuideState extends State<HeartRateGuide> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(3),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Your age',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('Your age'),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _age = int.tryParse(v)),
@@ -328,18 +336,21 @@ class _HeartRateGuideState extends State<HeartRateGuide> {
         ),
         if (age != null && !valid)
           Text(
-            'Enter an age between 18 and 100.',
+            context.tr('Enter an age between 18 and 100.'),
             style: t.bodyMedium?.copyWith(color: scheme.error),
           ),
         if (z != null) ...[
-          _ZoneRow('Estimated maximum', '${estimatedMaxHeartRate(age!)} bpm'),
           _ZoneRow(
-            'Moderate (50–70 %)',
-            '${z.moderateLow}–${z.moderateHigh} bpm',
+            context.tr('Estimated maximum'),
+            context.tr('{n} bpm', {'n': estimatedMaxHeartRate(age!)}),
           ),
           _ZoneRow(
-            'Vigorous (70–85 %)',
-            '${z.moderateHigh}–${z.vigorousHigh} bpm',
+            context.tr('Moderate (50–70 %)'),
+            context.tr('{n} bpm', {'n': '${z.moderateLow}–${z.moderateHigh}'}),
+          ),
+          _ZoneRow(
+            context.tr('Vigorous (70–85 %)'),
+            context.tr('{n} bpm', {'n': '${z.moderateHigh}–${z.vigorousHigh}'}),
           ),
           const SizedBox(height: 4),
           Container(
@@ -350,8 +361,11 @@ class _HeartRateGuideState extends State<HeartRateGuide> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              'Stay at or below ${z.vigorousHigh} bpm (85 %) unless your '
-              'doctor tells you otherwise. Never try to reach your maximum.',
+              context.tr(
+                'Stay at or below {n} bpm (85 %) unless your doctor tells you '
+                'otherwise. Never try to reach your maximum.',
+                {'n': z.vigorousHigh},
+              ),
               style: t.bodyMedium?.copyWith(color: scheme.onErrorContainer),
             ),
           ),
@@ -422,10 +436,15 @@ class _References extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SelectableText(r.citation, style: t.bodyMedium),
+                      // Citations stay in English, as published.
+                      SelectableText(
+                        r.citation,
+                        style: t.bodyMedium,
+                        textDirection: TextDirection.ltr,
+                      ),
                       const SizedBox(height: 2),
                       Text(
-                        r.usedFor,
+                        context.tr(r.usedFor),
                         style: t.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontStyle: FontStyle.italic,
@@ -438,13 +457,16 @@ class _References extends StatelessWidget {
                             ScaffoldMessenger.of(context)
                               ..hideCurrentSnackBar()
                               ..showSnackBar(
-                                const SnackBar(content: Text('Link copied')),
+                                SnackBar(
+                                  content: Text(context.tr('Link copied')),
+                                ),
                               );
                           },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2),
                             child: Text(
                               r.link!,
+                              textDirection: TextDirection.ltr,
                               style: t.bodySmall?.copyWith(
                                 decoration: TextDecoration.underline,
                               ),
@@ -458,7 +480,7 @@ class _References extends StatelessWidget {
             ),
           ),
         Text(
-          'Tap a link to copy it.',
+          context.tr('Tap a link to copy it.'),
           style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
@@ -484,13 +506,13 @@ class _AcknowledgePageState extends State<AcknowledgePage> {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Before you start'),
+        title: Text(context.tr('Before you start')),
         automaticallyImplyLeading: false,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          Text('Your data', style: t.titleMedium),
+          Text(context.tr('Your data'), style: t.titleMedium),
           const SizedBox(height: 6),
           const DataNotice(),
           CheckboxListTile(
@@ -498,10 +520,10 @@ class _AcknowledgePageState extends State<AcknowledgePage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _data,
             onChanged: (v) => setState(() => _data = v ?? false),
-            title: const Text('I understand how my data is kept.'),
+            title: Text(context.tr('I understand how my data is kept.')),
           ),
           const Divider(height: 32),
-          Text('Your health', style: t.titleMedium),
+          Text(context.tr('Your health'), style: t.titleMedium),
           const SizedBox(height: 6),
           const HealthNotice(),
           CheckboxListTile(
@@ -509,19 +531,21 @@ class _AcknowledgePageState extends State<AcknowledgePage> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _health,
             onChanged: (v) => setState(() => _health = v ?? false),
-            title: const Text(
-              'I will check with a doctor that exercise is safe for me, and '
-              'I train at my own risk.',
+            title: Text(
+              context.tr(
+                'I will check with a doctor that exercise is safe for me, and '
+                'I train at my own risk.',
+              ),
             ),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _data && _health ? widget.onAccept : null,
-            child: const Text('Continue'),
+            child: Text(context.tr('Continue')),
           ),
           const SizedBox(height: 8),
           Text(
-            'You can read this again any time under ⓘ About.',
+            context.tr('You can read this again any time under ⓘ About.'),
             textAlign: TextAlign.center,
             style: t.bodySmall,
           ),
@@ -529,6 +553,45 @@ class _AcknowledgePageState extends State<AcknowledgePage> {
       ),
     );
   }
+}
+
+/// Automatic (phone language) / English / العربية. Saved on the phone.
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: appLanguage,
+    builder: (context, language, _) => SegmentedButton<AppLanguage>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: AppLanguage.system,
+          label: _OneLine(context.tr('Automatic')),
+        ),
+        // Each language is named in itself.
+        const ButtonSegment(value: AppLanguage.en, label: _OneLine('English')),
+        const ButtonSegment(value: AppLanguage.ar, label: _OneLine('العربية')),
+      ],
+      selected: {language},
+      onSelectionChanged: (s) {
+        appLanguage.value = s.first;
+        Storage.saveLanguage(s.first);
+      },
+    ),
+  );
+}
+
+/// One line that shrinks with very large system fonts instead of wrapping.
+class _OneLine extends StatelessWidget {
+  final String text;
+  const _OneLine(this.text);
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }
 
 // ------------------------------------------------------------ text helpers
@@ -555,7 +618,7 @@ class _Section extends StatelessWidget {
             children: [
               Icon(icon, size: 22),
               const SizedBox(width: 10),
-              Expanded(child: Text(title, style: t.titleLarge)),
+              Expanded(child: Text(context.tr(title), style: t.titleLarge)),
             ],
           ),
           const SizedBox(height: 8),
@@ -573,7 +636,10 @@ class _H extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 10, bottom: 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    child: Text(
+      context.tr(text),
+      style: Theme.of(context).textTheme.titleSmall,
+    ),
   );
 }
 
@@ -584,7 +650,10 @@ class _P extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+    child: Text(
+      context.tr(text),
+      style: Theme.of(context).textTheme.bodyMedium,
+    ),
   );
 }
 
@@ -601,7 +670,7 @@ class _Bullet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('•  ', style: style),
-          Expanded(child: Text(text, style: style)),
+          Expanded(child: Text(context.tr(text), style: style)),
         ],
       ),
     );

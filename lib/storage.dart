@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'boxing.dart';
+import 'l10n.dart';
 import 'program.dart';
 import 'training_log.dart';
 
@@ -54,6 +55,19 @@ class Storage {
   /// The first-start data and health notice was accepted.
   static Future<bool> loadAcknowledged() async =>
       (await SharedPreferences.getInstance()).getBool(_ackKey) ?? false;
+
+  static const _languageKey = 'language';
+
+  static Future<AppLanguage> loadLanguage() async {
+    final v = (await SharedPreferences.getInstance()).getString(_languageKey);
+    return AppLanguage.values.firstWhere(
+      (l) => l.name == v,
+      orElse: () => AppLanguage.system,
+    );
+  }
+
+  static Future<void> saveLanguage(AppLanguage l) async =>
+      (await SharedPreferences.getInstance()).setString(_languageKey, l.name);
 
   static Future<void> saveAcknowledged() async =>
       (await SharedPreferences.getInstance()).setBool(_ackKey, true);
