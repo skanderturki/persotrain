@@ -8,6 +8,7 @@ import 'package:persotrain/l10n.dart';
 import 'package:persotrain/l10n_ar.dart';
 import 'package:persotrain/program.dart';
 import 'package:persotrain/program_page.dart';
+import 'package:persotrain/tips.dart';
 
 import 'program_test.dart' show allProfiles;
 
@@ -131,6 +132,7 @@ Set<String> keysInData() {
     ...areaText.values,
     ...muscleText.values,
     ...healthQuestions,
+    ...tipNames.values,
     for (final r in references) r.usedFor,
     ...days,
     ...labels,
@@ -196,6 +198,11 @@ void main() {
     expect(ltrNumbers('تعني 1-2-3-1 هنا'), 'تعني \u20661-2-3-1\u2069 هنا');
     expect(ltrNumbers('3b-3'), '\u20663b-3\u2069');
     expect(ltrNumbers('تفادٍ-2'), 'تفادٍ-2');
+    expect(ltrNumbers('8–12'), '\u20668–12\u2069');
+    expect(
+      translate('ar', 'Moderate (50–70 %)'),
+      'معتدل (\u206650–70\u2069 %)',
+    );
   });
 
   test('translate fills placeholders and falls back to English', () {

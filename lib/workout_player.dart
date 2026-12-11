@@ -488,19 +488,22 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
       onPressed: _log == null ? null : _logSet,
       icon: const Icon(Icons.check),
-      label: Text(
-        all
-            ? context.tr('Log an extra set')
-            : context.tr('Log set {k} of {n}', {
-                    'k': done + 1,
-                    'n': target.sets,
-                  }) +
-                  (done + 1 < target.sets
-                      ? '  ·  ${context.tr('rest {t}', {'t': _clock(e.restBetweenSets)})}'
-                      : ''),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 16),
+      // Shrinks with large fonts or long translations instead of cutting off.
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          all
+              ? context.tr('Log an extra set')
+              : context.tr('Log set {k} of {n}', {
+                      'k': done + 1,
+                      'n': target.sets,
+                    }) +
+                    (done + 1 < target.sets
+                        ? '  ·  ${context.tr('rest {t}', {'t': _clock(e.restBetweenSets)})}'
+                        : ''),
+          maxLines: 1,
+          style: const TextStyle(fontSize: 16),
+        ),
       ),
     );
   }

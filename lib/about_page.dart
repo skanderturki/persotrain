@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'l10n.dart';
 import 'storage.dart';
+import 'tips.dart';
 
 /// Estimated maximum heart rate (Tanaka, Monahan & Seals 2001).
 int estimatedMaxHeartRate(int age) => (208 - 0.7 * age).round();
@@ -191,6 +192,27 @@ class AboutPage extends StatelessWidget {
             title: 'Scientific references',
             children: [_References()],
           ),
+          _Section(
+            icon: Icons.volunteer_activism_outlined,
+            title: 'Support PersoTrain',
+            children: [
+              const _P(
+                'PersoTrain is free, with no ads. If you find it useful, you '
+                'can leave an optional tip.',
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TipsPage()),
+                  ),
+                  icon: const Icon(Icons.favorite_outline),
+                  label: Text(context.tr('Leave a tip')),
+                ),
+              ),
+            ],
+          ),
           const _Section(
             icon: Icons.shield_outlined,
             title: 'Your data',
@@ -235,8 +257,9 @@ class DataNotice extends StatelessWidget {
         'choices, logged sets, boxing settings and program answers.',
       ),
       _Bullet(
-        'The app has no internet access, so it cannot send your data '
-        'anywhere. There is no account, no ads, no analytics and no tracking.',
+        'The app never sends your data anywhere. Its only use of the internet '
+        'is Google Play billing, and only when you choose to leave a tip. '
+        'There is no account, no ads, no analytics and no tracking.',
       ),
       _Bullet(
         'Your unlock code protects the app. The code itself is never stored, '

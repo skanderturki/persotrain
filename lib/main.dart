@@ -8,9 +8,15 @@ import 'boxing_page.dart';
 import 'gym_page.dart';
 import 'l10n.dart';
 import 'storage.dart';
+import 'tips.dart';
 import 'weight_page.dart';
 
-void main() => runApp(const PersoTrainApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Acknowledge tip payments that complete while the app is closed.
+  TipJar.start();
+  runApp(const PersoTrainApp());
+}
 
 class PersoTrainApp extends StatefulWidget {
   const PersoTrainApp({super.key});

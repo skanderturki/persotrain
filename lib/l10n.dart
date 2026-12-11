@@ -36,7 +36,7 @@ String translate(
 ]) {
   var s = lang == 'ar' ? (arStrings[en] ?? en) : en;
   args.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
-  return lang == 'ar' ? arabicCounts(s) : s;
+  return lang == 'ar' ? ltrNumbers(arabicCounts(s)) : s;
 }
 
 /// Arabic nouns after a whole number: 1 → "دقيقة واحدة", 2 → dual,
@@ -63,10 +63,11 @@ String arabicCounts(String s) => s.replaceAllMapped(_arCount, (m) {
   return '$n ${n <= 10 ? few : many}';
 });
 
-/// Keeps a run of numbers ("1-2-3-1", "3b-3") in left-to-right order
-/// inside Arabic text, where it would otherwise be reversed.
+/// Keeps number ranges and codes ("8–12", "18–39", "1-2-3-1", "3b-3") in
+/// left-to-right order inside Arabic text, where they would otherwise be
+/// shown reversed ("12–8").
 String ltrNumbers(String s) => s.replaceAllMapped(
-  RegExp(r'\d[\db]*(?:-\d[\db]*)+'),
+  RegExp(r'\d[\d.b]*(?:[-–]\d[\d.b]*)+'),
   (m) => '\u2066${m[0]}\u2069',
 );
 
@@ -88,9 +89,11 @@ extension Tr on BuildContext {
 
   /// Reps as stored ("8–12", "45 s", "30 s per side") in this language.
   String repsText(String reps) => isArabic
-      ? reps
-            .replaceAll(' s per side', ' ث لكل جانب')
-            .replaceAll(RegExp(r' s$'), ' ث')
+      ? ltrNumbers(
+          reps
+              .replaceAll(' s per side', ' ث لكل جانب')
+              .replaceAll(RegExp(r' s$'), ' ث'),
+        )
       : reps;
 
   /// "42.5 kg", "132.3 lb", or "Bodyweight" for 0.

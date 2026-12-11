@@ -440,7 +440,7 @@ const arStrings = <String, String>{
   'Open-source licences': 'تراخيص البرمجيات المفتوحة',
   'Your data': 'بياناتك',
   'Everything you enter is stored only on this phone: weights, workout choices, logged sets, boxing settings and program answers.': 'كل ما تدخله يُحفظ على هذا الهاتف فقط: الأوزان، واختيارات التمارين، والمجموعات المسجّلة، وإعدادات الملاكمة، وإجابات البرنامج.',
-  'The app has no internet access, so it cannot send your data anywhere. There is no account, no ads, no analytics and no tracking.': 'لا يملك التطبيق صلاحية الوصول إلى الإنترنت، فلا يمكنه إرسال بياناتك إلى أي مكان. لا حساب، ولا إعلانات، ولا تحليلات، ولا تتبّع.',
+  'The app never sends your data anywhere. Its only use of the internet is Google Play billing, and only when you choose to leave a tip. There is no account, no ads, no analytics and no tracking.': 'لا يرسل التطبيق بياناتك إلى أي مكان. استخدامه الوحيد للإنترنت هو نظام الدفع في Google Play، وفقط عندما تختار ترك إكرامية. لا حساب، ولا إعلانات، ولا تحليلات، ولا تتبّع.',
   'Your unlock code protects the app. The code itself is never stored, only a scrambled fingerprint of it.': 'رمز الفتح يحمي التطبيق. لا يُحفظ الرمز نفسه أبدًا، بل بصمة مشفّرة منه فقط.',
   'Your data is left out of phone backups and transfers. It is deleted for good if you uninstall the app or use "Forgot code?". It will not move to a new phone.': 'تُستثنى بياناتك من النسخ الاحتياطي ومن النقل بين الهواتف. وتُحذف نهائيًا إذا أزلت التطبيق أو استخدمت «نسيت الرمز؟». ولن تنتقل إلى هاتف جديد.',
   'Anyone who knows your code can see your data.':
@@ -492,4 +492,19 @@ const arStrings = <String, String>{
       'سأتأكد مع طبيب أن التمرين آمن لي، وأتمرّن على مسؤوليتي.',
   'You can read this again any time under ⓘ About.':
       'يمكنك قراءة هذا مجددًا في أي وقت من ⓘ حول التطبيق.',
+  'Support PersoTrain': 'ادعم PersoTrain',
+  'PersoTrain is free, with no ads. If you find it useful, you can leave an optional tip.': 'PersoTrain مجاني وبلا إعلانات. إذا وجدته مفيدًا، يمكنك ترك إكرامية اختيارية.',
+  'Leave a tip': 'اترك إكرامية',
+  'Small tip': 'إكرامية صغيرة',
+  'Medium tip': 'إكرامية متوسطة',
+  'Large tip': 'إكرامية كبيرة',
+  'Thank you for supporting PersoTrain!': 'شكرًا لدعمك PersoTrain!',
+  'Your payment is pending. Thank you for your support!':
+      'دفعتك قيد المعالجة. شكرًا لدعمك!',
+  'The payment did not go through.': 'لم تتم عملية الدفع.',
+  'PersoTrain is free, with no ads and no tracking. If it helps you, you can leave a one-off tip. Tips unlock nothing: every feature stays free for everyone.': 'PersoTrain مجاني، بلا إعلانات ولا تتبّع. إذا كان مفيدًا لك، يمكنك ترك إكرامية لمرة واحدة. الإكراميات لا تفتح أي ميزة: كل الميزات تبقى مجانية للجميع.',
+  'Tips are available when PersoTrain is installed from Google Play.':
+      'الإكراميات متاحة عند تثبيت PersoTrain من Google Play.',
+  'Tips are not available right now.': 'الإكراميات غير متاحة حاليًا.',
+  'Payments are handled by Google Play. PersoTrain never sees your payment details.': 'تتم المدفوعات عبر Google Play، ولا يرى PersoTrain بيانات الدفع الخاصة بك أبدًا.',
 };

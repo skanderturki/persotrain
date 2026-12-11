@@ -1,6 +1,6 @@
 # PersoTrain privacy policy
 
-Last updated: 11 December 2026
+Last updated: 12 December 2026
 
 PersoTrain is a fitness app for Android. It is built so that your information never leaves
 your phone.
@@ -20,12 +20,20 @@ of it, so the code can be checked without being saved.
 
 ## What the app does not do
 
-- It has **no internet access**: the app does not request Android's internet permission,
-  so it cannot send your data anywhere.
+- It **never sends your data anywhere**. The app's only use of the internet is Google
+  Play billing, and only when you choose to leave an optional tip (see below).
 - It has no account, no advertising, no analytics and no tracking.
 - It does not collect, sell or share any personal or health information with the developer
   or anyone else.
 - Your data is excluded from Android cloud backups and device-to-device transfers.
+
+## Optional tips
+
+You can leave an optional one-off tip from About → Support PersoTrain. Tips unlock
+nothing: every feature stays free. Tips are processed entirely by Google Play under
+[Google's privacy policy](https://policies.google.com/privacy). PersoTrain never sees your
+payment details. As with any Play purchase, the developer receives an order record from
+Google Play (for example the date, the tip and the country), not your fitness data.
 
 ## Your control over your data
 

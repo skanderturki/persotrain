@@ -1,5 +1,7 @@
 # Google Play listing: PersoTrain
 
+Arabic version: listing-ar.md.
+
 Text to paste into Play Console, and answers for the App content forms.
 
 ## Store listing (Grow → Store presence → Main store listing)
@@ -15,7 +17,8 @@ Text to paste into Play Console, and answers for the App content forms.
 **Full description** (max 4000 characters)
 
     PersoTrain keeps your training simple and your data private: everything stays on your
-    phone, behind your own unlock code. No account, no ads, no tracking, no internet access.
+    phone, behind your own unlock code. No account, no ads, no tracking, and your data is
+    never sent anywhere.
 
     WEIGHT
     • Log your weight in one tap on a clear grid of days
@@ -41,6 +44,9 @@ Text to paste into Play Console, and answers for the App content forms.
     • Health check before starting, heart-rate guide with age-based zones
     • Clear advice to check with a doctor before you start
 
+    Available in English and Arabic. Free, with optional tips to support development
+    (tips unlock nothing).
+
     PersoTrain gives general guidance for healthy adults. It is not medical advice.
 
 **App category:** Health & Fitness
@@ -61,6 +67,24 @@ Text to paste into Play Console, and answers for the App content forms.
   6. `6-boxing-rounds.png`
   7. `7-punch-numbers.png`
 
+## Optional tips (Monetize → Products → In-app products)
+
+Tips use Google Play billing (lib/tips.dart). Play Console only lets you create in-app
+products after a build with billing has been uploaded to a test track, and you need a
+payments profile (Monetize → Setup).
+
+Create three **consumable** (one-time) products with exactly these IDs, then activate them:
+
+| Product ID | Name | Suggested price |
+|---|---|---|
+| `tip_small` | Small tip / إكرامية صغيرة | €1.99 |
+| `tip_medium` | Medium tip / إكرامية متوسطة | €4.99 |
+| `tip_large` | Large tip / إكرامية كبيرة | €9.99 |
+
+Description, for example: "A one-off tip to support PersoTrain. Unlocks nothing; every
+feature stays free." To try a purchase without paying, add your Google account under
+Settings → License testing.
+
 ## App content (Policy → App content)
 
 | Form | Answer |
@@ -71,7 +95,7 @@ Text to paste into Play Console, and answers for the App content forms.
 | Content rating | Questionnaire: Reference, news or educational… no; choose "All other app types". No violence, sexual content, gambling, user interaction or sharing of location. |
 | Target audience | 18 and over |
 | News app | No |
-| Data safety | Does your app collect or share any of the required user data types? **No.** (All data stays on the device; no internet permission.) |
+| Data safety | Does your app collect or share any of the required user data types? **No.** All fitness data stays on the device. Optional tips are processed by Google Play billing; payment data is handled by Google, not the app. |
 | Government app | No |
 | Financial features | None |
 | Health apps | Fitness / exercise tracking. Not a medical device; no clinical claims. |

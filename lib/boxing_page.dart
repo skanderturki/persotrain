@@ -363,7 +363,7 @@ Future<void> showPunchGuide(BuildContext context) => showModalBottomSheet(
           ),
           const SizedBox(height: 8),
           Text(
-            '${ltrNumbers(context.tr('Coaches call combinations by number. 1-2-3-1 means jab, cross, lead hook, jab, thrown one after the other.'))}\n'
+            '${context.tr('Coaches call combinations by number. 1-2-3-1 means jab, cross, lead hook, jab, thrown one after the other.')}\n'
             '${context.tr('For a right-hander the lead hand is the left (in front) and the rear hand is the right. Left-handers swap sides.')}',
             style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
