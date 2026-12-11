@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import 'about_page.dart';
 import 'app_lock.dart';
 import 'storage.dart';
 
@@ -112,6 +113,7 @@ class _WeightPageState extends State<WeightPage> {
               ),
             ),
           ),
+          const AboutButton(),
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) {

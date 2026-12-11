@@ -1,6 +1,8 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:persotrain/about_page.dart';
 import 'package:persotrain/app_lock.dart';
 import 'package:persotrain/boxing.dart';
 import 'package:persotrain/exercises.dart';
@@ -166,12 +168,51 @@ void main() {
     expect(find.text('Enter it again'), findsOneWidget);
     await typeCode(tester, '1357');
 
+    // One-time data and health notice: both boxes must be ticked.
+    expect(find.text('Before you start'), findsOneWidget);
+    expect(find.byTooltip('Chart'), findsNothing);
+    final cont = find.widgetWithText(FilledButton, 'Continue');
+    await tester.scrollUntilVisible(cont, 300);
+    expect(tester.widget<FilledButton>(cont).onPressed, isNull);
+    // From the bottom: the health box first, then up to the data box.
+    for (final box in [
+      'I will check with a doctor that exercise is safe for me, and '
+          'I train at my own risk.',
+      'I understand how my data is kept.',
+    ]) {
+      await tester.scrollUntilVisible(find.text(box), -300);
+      await tester.ensureVisible(find.text(box));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(box));
+      await tester.pump();
+    }
+    await tester.scrollUntilVisible(cont, 300);
+    await tester.tap(cont);
+    await tester.pumpAndSettle();
+
     expect(find.byTooltip('Chart'), findsOneWidget);
     expect(find.text('–'), findsWidgets); // empty day squares
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('acknowledged_v1'), isTrue);
+
+    // ⓘ opens the About page.
+    await tester.tap(find.byTooltip('About').first);
+    await tester.pumpAndSettle();
+    expect(find.text('About PersoTrain'), findsOneWidget);
+    expect(find.text('How workouts are chosen'), findsOneWidget);
+  });
+
+  test('heart-rate estimate and zones', () {
+    expect(estimatedMaxHeartRate(40), 180); // 208 - 28
+    expect(estimatedMaxHeartRate(60), 166);
+    final z = heartRateZones(40);
+    expect(z.moderateLow, 90);
+    expect(z.moderateHigh, 126);
+    expect(z.vigorousHigh, 153);
   });
 
   testWidgets('wrong code keeps the app locked', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'acknowledged_v1': true});
     final lock = AppLock();
     await lock.load();
     await lock.setCode('1357');

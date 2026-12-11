@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'about_page.dart';
 import 'app_lock.dart';
 import 'boxing_page.dart';
 import 'gym_page.dart';
+import 'storage.dart';
 import 'weight_page.dart';
 
 void main() => runApp(const PersoTrainApp());
@@ -105,6 +107,9 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
 
+  /// Null while loading; false until the first-start notice is accepted.
+  bool? _acknowledged;
+
   // Keep the screen awake while the app is in use (gym and boxing timers).
   // Android only honours this while the app is on screen, so the phone
   // still sleeps normally once you leave it.
@@ -113,6 +118,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WakelockPlus.enable();
+    Storage.loadAcknowledged().then((v) {
+      if (mounted) setState(() => _acknowledged = v);
+    });
   }
 
   @override
@@ -128,6 +136,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (_acknowledged == null) return const Scaffold();
+    if (_acknowledged == false) {
+      return AcknowledgePage(
+        onAccept: () {
+          Storage.saveAcknowledged();
+          setState(() => _acknowledged = true);
+        },
+      );
+    }
     return Scaffold(
       body: IndexedStack(
         index: _index,

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'about_page.dart';
 import 'boxing.dart';
 import 'diagrams.dart';
 import 'sounds.dart';
@@ -76,6 +77,7 @@ class _BoxingPageState extends State<BoxingPage> {
             icon: const Icon(Icons.shuffle),
             onPressed: () => setState(() => _drills = pickDrills(_s.rounds)),
           ),
+          const AboutButton(),
         ],
       ),
       floatingActionButton: FloatingActionButton(

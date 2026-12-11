@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'about_page.dart';
 import 'diagrams.dart';
 import 'exercises.dart';
 import 'storage.dart';
@@ -70,6 +71,7 @@ class _GymPageState extends State<GymPage> {
             icon: const Icon(Icons.shuffle),
             onPressed: _parts.isEmpty ? null : () => setState(_regenerate),
           ),
+          const AboutButton(),
         ],
       ),
       floatingActionButton: _workout.isEmpty

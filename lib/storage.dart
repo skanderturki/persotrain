@@ -9,6 +9,14 @@ class Storage {
   static const _weightsKey = 'weights';
   static const _partsKey = 'selected_parts';
   static const _boxingKey = 'boxing_settings';
+  static const _ackKey = 'acknowledged_v1';
+
+  /// The first-start data and health notice was accepted.
+  static Future<bool> loadAcknowledged() async =>
+      (await SharedPreferences.getInstance()).getBool(_ackKey) ?? false;
+
+  static Future<void> saveAcknowledged() async =>
+      (await SharedPreferences.getInstance()).setBool(_ackKey, true);
 
   static String dateKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
