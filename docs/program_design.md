@@ -290,8 +290,13 @@ These are the candidates for each slot:
    the `strength` goal. Those repeat 2× a week because skill and strength are specific
    to the lift. [ACSM26 specificity principle; conv]
 
-From the candidates left, one is picked at random using the seed. The ↻ replace button on
-each card then re-runs this same filtering, so a swap always stays valid.
+From the candidates left, one is picked at random using the seed.
+
+The ↻ replace button on each program exercise re-runs this same filtering. It never picks an
+exercise already in that day, and it prefers one not used elsewhere in the week. The new
+exercise keeps the slot's sets and rest. Swaps are stored with the program as
+"day:position → exercise" and re-applied each time the plan is rebuilt. A swap that no longer
+fits is ignored. Editing the answers or asking for a new variation clears the swaps.
 
 ### 3.5 Dose per goal
 

@@ -120,4 +120,77 @@ void main() {
     expect(saved!.profile.toJson(), profile.toJson());
     expect(saved.needsDoctor, isTrue);
   });
+
+  test('swaps: valid options, applied after reload, invalid ones ignored', () {
+    final base = SavedProgram(
+      profile: profile,
+      seed: 3,
+      started: DateTime(2026, 12, 1),
+    );
+    final prog = base.program;
+    final x = prog.days[0].exercises[0];
+    final options = swapOptions(prog, 0, 0);
+    expect(options, isNotEmpty);
+    final inDay = prog.days[0].exercises.map((e) => e.exercise.name).toSet();
+    for (final n in options) {
+      expect(inDay, isNot(contains(n)));
+      expect(candidatesFor(x.slot, profile), contains(n));
+    }
+
+    final s = base.copyWith(swaps: {'0:0': options.first});
+    final back = SavedProgram.fromJson(s.toJson());
+    final y = back.program.days[0].exercises[0];
+    expect(y.exercise.name, options.first);
+    expect(y.slot.move, x.slot.move);
+    expect(y.rx.sets, x.rx.sets);
+    expect(y.rx.rest, x.rx.rest);
+
+    // A swap that does not fit the slot is ignored.
+    final bad = base.copyWith(swaps: {'0:0': 'Leg Press', '9:9': 'Plank'});
+    expect(bad.program.days[0].exercises[0].exercise.name, x.exercise.name);
+  });
+
+  testWidgets('replace button swaps an exercise and saves it', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final saved = SavedProgram(
+      profile: const UserProfile(
+        goal: Goal.health,
+        days: 2,
+        minutes: 45,
+        experience: Experience.some,
+        equipment: Equipment.gym,
+        age: AgeBand.under40,
+      ),
+      seed: 5,
+      started: DateTime.now(),
+    );
+    await Storage.saveProgram(saved);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: ProgramView())),
+    );
+    // Figures animate forever: pump instead of settling.
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    final day = saved.program.days.first;
+    final first = day.exercises.first.exercise.name;
+    await tester.scrollUntilVisible(find.text(day.name).last, 200);
+    await tester.tap(find.text(day.name).last);
+    await settle();
+    await tester.tap(find.byTooltip('Replace').first);
+    await settle();
+
+    final after = await Storage.loadProgram();
+    expect(after!.swaps.keys, ['0:0']);
+    final now = after.program.days.first.exercises.first.exercise.name;
+    expect(now, isNot(first));
+    expect(find.text(now), findsWidgets);
+  });
 }

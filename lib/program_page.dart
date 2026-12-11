@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'diagrams.dart';
@@ -92,6 +94,7 @@ class _ProgramViewState extends State<ProgramView> {
   Program? _program;
   TrainingLog _log = TrainingLog();
   bool _loading = true;
+  final _rng = Random();
 
   @override
   void initState() {
@@ -136,7 +139,13 @@ class _ProgramViewState extends State<ProgramView> {
               started: DateTime.now(),
               needsDoctor: needsDoctor,
             )
-          : old.copyWith(profile: profile, next: 0, needsDoctor: needsDoctor),
+          // New answers rebuild the plan, so earlier swaps no longer apply.
+          : old.copyWith(
+              profile: profile,
+              next: 0,
+              needsDoctor: needsDoctor,
+              swaps: const {},
+            ),
     );
   }
 
@@ -146,7 +155,7 @@ class _ProgramViewState extends State<ProgramView> {
       case 'edit':
         await _setUp();
       case 'vary':
-        await _save(s.copyWith(seed: s.seed + 1, next: 0));
+        await _save(s.copyWith(seed: s.seed + 1, next: 0, swaps: const {}));
       case 'delete':
         final ok = await showDialog<bool>(
           context: context,
@@ -169,6 +178,34 @@ class _ProgramViewState extends State<ProgramView> {
         await Storage.clearProgram();
         _set(null);
     }
+  }
+
+  /// ↻: another exercise for the same slot, remembered with the program.
+  Future<void> _replace(int day, int index) async {
+    final s = _saved!;
+    final options = swapOptions(_program!, day, index);
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No other exercise fits here with your equipment and joints.',
+            ),
+          ),
+        );
+      return;
+    }
+    // Prefer exercises not used elsewhere in the week.
+    final fresh = options.where((n) {
+      for (final d in _program!.days) {
+        if (d.exercises.any((x) => x.exercise.name == n)) return false;
+      }
+      return true;
+    }).toList();
+    final pool = fresh.isNotEmpty ? fresh : options;
+    final name = pool[_rng.nextInt(pool.length)];
+    await _save(s.copyWith(swaps: {...s.swaps, '$day:$index': name}));
   }
 
   Future<void> _start(int dayIndex) async {
@@ -276,6 +313,7 @@ class _ProgramViewState extends State<ProgramView> {
             log: _log,
             isNext: i == next,
             onStart: () => _start(i),
+            onReplace: (k) => _replace(i, k),
           ),
         const SizedBox(height: 20),
         Text('Weekly sets per muscle', style: t.titleMedium),
@@ -436,6 +474,7 @@ class _DayTile extends StatelessWidget {
   final TrainingLog log;
   final bool isNext;
   final VoidCallback onStart;
+  final void Function(int index) onReplace;
   const _DayTile({
     required this.day,
     required this.profile,
@@ -443,6 +482,7 @@ class _DayTile extends StatelessWidget {
     required this.log,
     required this.isNext,
     required this.onStart,
+    required this.onReplace,
   });
 
   @override
@@ -459,11 +499,13 @@ class _DayTile extends StatelessWidget {
         '${isNext ? ' · next' : ''}',
       ),
       children: [
-        for (final x in day.exercises)
+        for (final (k, x) in day.exercises.indexed)
           _ExerciseRow(
+            key: ValueKey('${x.exercise.name}@$k'),
             x: sessionExercise(x, week),
             history: log.historyOf(x.exercise.name),
             target: targetOf(x, week),
+            onReplace: () => onReplace(k),
           ),
         if (day.missing.isNotEmpty)
           Padding(
@@ -490,10 +532,13 @@ class _ExerciseRow extends StatelessWidget {
   final Exercise x;
   final List<ExerciseLog> history;
   final SetTarget target;
+  final VoidCallback onReplace;
   const _ExerciseRow({
+    super.key,
     required this.x,
     required this.history,
     required this.target,
+    required this.onReplace,
   });
 
   @override
@@ -525,6 +570,12 @@ class _ExerciseRow extends StatelessWidget {
                 if (history.isNotEmpty && !target.hold) _lastAndNext(context),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Replace',
+            color: scheme.onSurfaceVariant,
+            onPressed: onReplace,
+            icon: const Icon(Icons.autorenew),
           ),
         ],
       ),

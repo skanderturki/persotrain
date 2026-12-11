@@ -763,7 +763,8 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
 // ------------------------------------------------------------ saved state
 
 /// What is stored on the phone: the answers and seed (the program itself is
-/// regenerated from them), when it started, and which day is next.
+/// regenerated from them), the user's exercise swaps, when it started, and
+/// which day is next.
 class SavedProgram {
   final UserProfile profile;
   final int seed;
@@ -773,15 +774,20 @@ class SavedProgram {
   /// The user answered yes to a health-check question.
   final bool needsDoctor;
 
+  /// Exercises swapped with ↻: "day:position" → exercise name.
+  final Map<String, String> swaps;
+
   const SavedProgram({
     required this.profile,
     required this.seed,
     required this.started,
     this.next = 0,
     this.needsDoctor = false,
+    this.swaps = const {},
   });
 
-  Program get program => generateProgram(profile, seed: seed);
+  Program get program =>
+      applySwaps(generateProgram(profile, seed: seed), swaps);
 
   /// Program week, counted from the start date (week 1 first).
   int weekOn(DateTime day) => day.difference(started).inDays ~/ 7 + 1;
@@ -792,12 +798,14 @@ class SavedProgram {
     DateTime? started,
     int? next,
     bool? needsDoctor,
+    Map<String, String>? swaps,
   }) => SavedProgram(
     profile: profile ?? this.profile,
     seed: seed ?? this.seed,
     started: started ?? this.started,
     next: next ?? this.next,
     needsDoctor: needsDoctor ?? this.needsDoctor,
+    swaps: swaps ?? this.swaps,
   );
 
   Map<String, dynamic> toJson() => {
@@ -806,6 +814,7 @@ class SavedProgram {
     'started': started.toIso8601String(),
     'next': next,
     'needsDoctor': needsDoctor,
+    if (swaps.isNotEmpty) 'swaps': swaps,
   };
 
   factory SavedProgram.fromJson(Map<String, dynamic> j) => SavedProgram(
@@ -814,7 +823,61 @@ class SavedProgram {
     started: DateTime.parse(j['started'] as String),
     next: j['next'] as int? ?? 0,
     needsDoctor: j['needsDoctor'] as bool? ?? false,
+    swaps: {
+      for (final e in (j['swaps'] as Map? ?? const {}).entries)
+        e.key as String: e.value as String,
+    },
   );
+}
+
+// ------------------------------------------------------------------- swaps
+
+/// Exercises that can replace day [day], position [index]: they fit the
+/// same slot for this user and are not already in that day. Ones not used
+/// elsewhere in the week come first.
+List<String> swapOptions(Program prog, int day, int index) {
+  final d = prog.days[day];
+  final x = d.exercises[index];
+  final inDay = {for (final e in d.exercises) e.exercise.name};
+  final inWeek = {
+    for (final dd in prog.days)
+      for (final e in dd.exercises) e.exercise.name,
+  };
+  final c = candidatesFor(
+    x.slot,
+    prog.profile,
+  ).where((n) => !inDay.contains(n)).toList();
+  return [...c.where((n) => !inWeek.contains(n)), ...c.where(inWeek.contains)];
+}
+
+/// [x] with another exercise in the same slot: same sets and rest; reps or
+/// hold time as that exercise needs.
+PlannedExercise swapped(PlannedExercise x, String name, UserProfile p) {
+  final ex = _exercise(name);
+  final rx = prescribe(
+    x.slot.role,
+    ex,
+    p,
+  ).withSets(x.rx.sets).withRest(x.rx.rest);
+  return PlannedExercise(ex, x.slot, rx);
+}
+
+/// Applies saved swaps. A swap that no longer fits (e.g. after an app
+/// update changed the plan) is ignored.
+Program applySwaps(Program prog, Map<String, String> swaps) {
+  swaps.forEach((key, name) {
+    final parts = key.split(':');
+    if (parts.length != 2) return;
+    final day = int.tryParse(parts[0]), i = int.tryParse(parts[1]);
+    if (day == null || i == null || day >= prog.days.length) return;
+    final d = prog.days[day];
+    if (i >= d.exercises.length) return;
+    final x = d.exercises[i];
+    if (!candidatesFor(x.slot, prog.profile).contains(name)) return;
+    if (d.exercises.any((e) => e != x && e.exercise.name == name)) return;
+    d.exercises[i] = swapped(x, name, prog.profile);
+  });
+  return prog;
 }
 
 /// The exercise as the workout player shows it, for a given program week.
