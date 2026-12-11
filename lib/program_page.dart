@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'diagrams.dart';
 import 'exercise_info.dart';
 import 'exercises.dart';
-import 'gym_page.dart';
 import 'program.dart';
 import 'storage.dart';
+import 'training_log.dart';
+import 'workout_player.dart';
 
 // ------------------------------------------------------------------ labels
 
@@ -89,14 +90,21 @@ class ProgramView extends StatefulWidget {
 class _ProgramViewState extends State<ProgramView> {
   SavedProgram? _saved;
   Program? _program;
+  TrainingLog _log = TrainingLog();
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _reloadLog();
     Storage.loadProgram().then((s) {
       if (mounted) _set(s);
     });
+  }
+
+  Future<void> _reloadLog() async {
+    final log = await Storage.loadTrainingLog();
+    if (mounted) setState(() => _log = log);
   }
 
   void _set(SavedProgram? s) => setState(() {
@@ -172,9 +180,11 @@ class _ProgramViewState extends State<ProgramView> {
       MaterialPageRoute(
         builder: (_) => WorkoutPlayer(
           exercises: [for (final x in day.exercises) sessionExercise(x, week)],
+          targets: [for (final x in day.exercises) targetOf(x, week)],
         ),
       ),
     );
+    await _reloadLog();
     if (done == true && mounted) {
       await _save(s.copyWith(next: (dayIndex + 1) % _program!.days.length));
     }
@@ -263,6 +273,7 @@ class _ProgramViewState extends State<ProgramView> {
             day: d,
             profile: s.profile,
             week: week,
+            log: _log,
             isNext: i == next,
             onStart: () => _start(i),
           ),
@@ -422,12 +433,14 @@ class _DayTile extends StatelessWidget {
   final ProgramDay day;
   final UserProfile profile;
   final int week;
+  final TrainingLog log;
   final bool isNext;
   final VoidCallback onStart;
   const _DayTile({
     required this.day,
     required this.profile,
     required this.week,
+    required this.log,
     required this.isNext,
     required this.onStart,
   });
@@ -447,7 +460,11 @@ class _DayTile extends StatelessWidget {
       ),
       children: [
         for (final x in day.exercises)
-          _ExerciseRow(x: sessionExercise(x, week)),
+          _ExerciseRow(
+            x: sessionExercise(x, week),
+            history: log.historyOf(x.exercise.name),
+            target: targetOf(x, week),
+          ),
         if (day.missing.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
@@ -471,7 +488,13 @@ class _DayTile extends StatelessWidget {
 
 class _ExerciseRow extends StatelessWidget {
   final Exercise x;
-  const _ExerciseRow({required this.x});
+  final List<ExerciseLog> history;
+  final SetTarget target;
+  const _ExerciseRow({
+    required this.x,
+    required this.history,
+    required this.target,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -499,11 +522,35 @@ class _ExerciseRow extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                if (history.isNotEmpty && !target.hold) _lastAndNext(context),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+extension on _ExerciseRow {
+  /// "Last: 40 kg × 12, 12 · Next: 42.5 kg" (tap a weight for lb).
+  Widget _lastAndNext(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    final last = history.last;
+    final a = advise(target, history);
+    return Wrap(
+      children: [
+        Text('Last: ', style: style),
+        WeightText(last.topKg, style: style),
+        Text(' × ${last.sets.map((s) => s.reps).join(', ')}', style: style),
+        if (a.kg != null && a.kg! > last.topKg) ...[
+          Text('  ·  Next: ', style: style),
+          WeightText(
+            a.kg!,
+            style: style?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ],
     );
   }
 }

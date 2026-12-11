@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'boxing.dart';
 import 'program.dart';
+import 'training_log.dart';
 
 /// All data lives on-device in SharedPreferences. Nothing leaves the phone.
 class Storage {
@@ -27,6 +28,24 @@ class Storage {
       (await SharedPreferences.getInstance()).setString(
         _programKey,
         jsonEncode(p.toJson()),
+      );
+
+  static const _logKey = 'training_log';
+
+  static Future<TrainingLog> loadTrainingLog() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_logKey);
+    if (raw == null) return TrainingLog();
+    try {
+      return TrainingLog.fromJson(jsonDecode(raw) as List);
+    } catch (_) {
+      return TrainingLog();
+    }
+  }
+
+  static Future<void> saveTrainingLog(TrainingLog log) async =>
+      (await SharedPreferences.getInstance()).setString(
+        _logKey,
+        jsonEncode(log.toJson()),
       );
 
   static Future<void> clearProgram() async =>

@@ -365,12 +365,19 @@ long-term gains]:
 **No forced periodization.** [ACSM26: periodization gave no benefit for muscle size and an
 unclear one for strength]
 
-If the logged weight drops or stays the same for 3 sessions in a row on 2 or more main
-lifts, suggest an easy week: half the sets at the same weight. [conv]
+If an exercise's weight has not gone up for 3 sessions in a row, and the top of the range
+was not reached in any of them, its tip suggests an easier week: half the sets at the same
+weight. [conv]
 
-To give these suggestions, the app needs a **set log**. For each set it records the
-weight, the reps and (optionally) "felt easy / ok / hard". Today the player only steps
-through the exercises without recording anything.
+**Set log** (built in `lib/training_log.dart`):
+
+- In a program session, each set records its weight (kg; 0 = bodyweight) and reps. Timed
+  holds record only that the set was done.
+- It is saved after every set, so stopping a session early keeps what was done.
+- The tip compares against the last session: "add weight" (prefilled with the new weight),
+  "one more rep" or "keep this weight".
+- Weights entered in lb keep lb steps: +5 lb for the upper body, +10 lb for the lower body.
+- Fewer sets than planned never counts as reaching the top of the range.
 
 ---
 

@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'exercise_info.dart';
 import 'exercises.dart';
+import 'training_log.dart';
 
 enum Goal { health, muscle, strength, function }
 
@@ -805,5 +806,27 @@ Exercise sessionExercise(PlannedExercise x, int week) {
     reps,
     rest: rx.rest,
     note: rx.effort,
+  );
+}
+
+const _lowerBody = {
+  Muscle.quads,
+  Muscle.hamstrings,
+  Muscle.glutes,
+  Muscle.calves,
+};
+
+/// What the set logger asks for on [x] in a given program week.
+SetTarget targetOf(PlannedExercise x, int week) {
+  final prime = [
+    for (final e in x.info.muscles.entries)
+      if (e.value == 1) e.key,
+  ];
+  return SetTarget(
+    sets: x.rx.setsInWeek(week),
+    minReps: x.rx.hold ?? x.rx.minReps,
+    maxReps: x.rx.hold ?? x.rx.maxReps,
+    hold: x.rx.hold != null,
+    lower: prime.isNotEmpty && prime.every(_lowerBody.contains),
   );
 }
