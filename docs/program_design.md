@@ -163,31 +163,31 @@ Equipment shorthand: BB barbell, DB dumbbell, M machine, C cable, BW bodyweight.
 "A/B" in the Equip column means either piece of equipment works, so the exercise counts
 as available with either one.
 
-### 2.2 Exercises to add
+### 2.2 Home, balance and power exercises (added)
 
-The current library is gym-based. To support the **bodyweight**, **dumbbells**
-and **function** options, these exercises are needed. Each one also needs a 3D diagram
-in `diagrams.dart`.
+These exercises support the **bodyweight**, **dumbbells** and **move better every day**
+options. Each has a 3D figure in `diagrams.dart`.
 
-| Exercise | Pattern | Equip | Why |
-|---|---|---|---|
-| Bodyweight Squat | squat | BW | squat with no equipment |
-| Split Squat | singleLeg | BW/DB | easier than Bulgarian |
-| Single-Leg Romanian Deadlift | hinge | BW/DB | hinge with no barbell |
-| Inverted Row (table or bar) | hPull | BW | horizontal pull at home |
-| Band Row | hPull | band | horizontal pull at home |
-| Band Pulldown | vPull | band | vertical pull without a bar |
-| Pike Push-Up | vPush | BW | overhead push with no equipment |
-| Incline Push-Up | hPush | BW | easier push-up for beginners and older users |
-| Band Pull-Apart | isolation | band | rear shoulder and upper back |
-| Diamond Push-Up | hPush | BW | triceps |
-| Fast Sit-to-Stand | power | BW | power for older users |
-| Fast Step-Up | power | BW | power for older users |
-| Single-Leg Stand | balance | BW | balance |
-| Heel-to-Toe Walk | balance | BW | balance |
+| Exercise | Pattern | Equip | Lvl | Muscles | Why |
+|---|---|---|---|---|---|
+| Bodyweight Squat | squat | BW | 0 | Q 1, G .5 | squat with no equipment |
+| Split Squat | singleLeg | BW/DB | 0 | Q 1, G 1 | easier than Bulgarian |
+| Single-Leg Romanian Deadlift | hinge | BW/DB | 1 | H 1, G 1 | hinge with no barbell |
+| Inverted Row (table or bar) | hPull | BW | 0 | Bk 1, Bi .5 | horizontal pull at home |
+| Band Row | hPull | band | 0 | Bk 1, Bi .5 | horizontal pull at home |
+| Band Pulldown | vPull | band | 0 | Bk 1, Bi .5 | vertical pull without a bar |
+| Pike Push-Up | vPush | BW | 2 | Sh 1, Tri .5 | overhead push with no equipment (head-down, so experienced only) |
+| Incline Push-Up | hPush | BW | 0 | Ch 1, Tri .5, Sh .5 | easier push-up for beginners and older users |
+| Band Pull-Apart | isolation | band | 0 | Sh 1, Bk .5 | rear shoulder and upper back |
+| Diamond Push-Up | hPush | BW | 1 | Tri 1, Ch .5 | triceps |
+| Band Curl | isolation | band | 0 | Bi 1 | biceps with no weights |
+| Fast Sit-to-Stand | power | BW | 0 | Q 1, G .5 | power for older users |
+| Fast Step-Up | power | BW | 0 | Q 1, G .5 | power for older users |
+| Single-Leg Stand | balance | BW | 0 | Co 1 | balance |
+| Heel-to-Toe Walk | balance | BW | 0 | Co 1 | balance |
 
-There are 14 new exercises, giving 69 in total. The 3 balance and power-only exercises
-are used only by the rules in sections 3.3 and 3.5.
+That makes 15 new exercises and 70 in total. The power and balance exercises are used
+only by the program (sections 3.3 and 3.5); the quick workout leaves them out.
 
 ---
 
@@ -244,7 +244,9 @@ into horizontal and vertical, giving six groups in total. [ACSM26, discussion]
 
 A rough time cost per exercise:
 
-`warm-up (5 min, 8 min for 60+) + Σ sets × (work + rest) + 30 s changeover`
+`5 min warm-up + Σ sets × (work + rest) + 30 s changeover`
+
+For 60+, the quick-step power exercise straight after the warm-up adds to it.
 
 Work is 40 s a set, 20 s for power sets, and the hold time for timed exercises
 (twice for "per side").
@@ -252,8 +254,9 @@ Work is 40 s a set, 20 s for power sets, and the hold time for timed exercises
 Until the day fits in `minutes`:
 
 1. drop core and accessory slots, from the end of the day;
-2. cut every main and second lift to 2 sets (the paper's minimum);
-3. drop second slots, from the end.
+2. cut main and second lifts to 2 sets (the paper's minimum), one at a time;
+3. shorten their rests to 60 s (rest length made no difference to strength in the paper);
+4. drop second slots, from the end.
 
 Main slots are never dropped.
 
@@ -298,7 +301,7 @@ each card then re-runs this same filtering, so a swap always stays valid.
 | `muscle` | 3 × 6–10 | 3 × 10–15 | 2 reps in reserve | 90 s main, 60 s others |
 | `health` | 2 × 8–12 | 2 × 10–15 | 2 reps in reserve | 75 s main, 60 s others |
 | `function` | 2 × 8–12 | 2 × 10–15 | 3 reps in reserve | 75 s main, 60 s others |
-| Power slot | 3 × 5, moving as fast as possible with control, light or moderate load | | stop well before slowing down | 60 s |
+| Power slot | 3 × 5, moving as fast as possible with control, light or moderate load | | stop well before slowing down | 45 s |
 | Balance slot | 2–3 × 30 s per side | | | 30 s |
 
 Where these come from:
@@ -317,12 +320,12 @@ Where these come from:
 **Age modifiers:**
 
 - 60 and over: at least 3 reps in reserve on every set. [ACSM26 says lifting to failure may be inadvisable for older adults]
-- 60 and over: warm-up of 8 minutes or more. [conv]
 - 60 and over: power and balance slots are added (section 3.3).
 
 ### 3.6 Check the weekly volume
 
-The app adds up the fractional sets for each muscle across the week (section 2).
+The app adds up the fractional sets for each muscle across the week (section 2). Power
+and balance work is not counted: it is not the hard sets the targets refer to.
 
 | Goal | Target sets per muscle per week |
 |---|---|
@@ -461,8 +464,7 @@ band:
 2. Write `generateProgram` and its tests, with no UI yet.
 3. Build the wizard and the program screen, reading the plan only.
 4. Add the set log in the player, then the progression tips.
-5. Add the 14 new exercises and their diagrams for home and older users.
-   Until this step, `bodyweight` equipment and the `function` goal show a "coming soon" note.
+5. Add the 15 home, balance and power exercises and their diagrams. (Done.)
 
 ## 9. Decisions
 

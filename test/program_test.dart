@@ -138,10 +138,8 @@ void main() {
     }
   });
 
-  test('with gym or dumbbells, every major muscle is trained 2+ days', () {
-    for (final p in profiles.where(
-      (p) => p.equipment != Equipment.bodyweight,
-    )) {
+  test('every major muscle is trained 2+ days, at home too', () {
+    for (final p in profiles) {
       final prog = generateProgram(p);
       for (final m in majorMuscles) {
         expect(
@@ -195,9 +193,15 @@ void main() {
     expect(mains(0), mains(2));
   });
 
-  test('60+: power and balance slots, never close to failure', () {
+  test('60+: power and balance exercises, never close to failure', () {
     for (final p in profiles.where((p) => p.older)) {
       for (final d in generateProgram(p).days) {
+        // Filled, unless a joint to spare rules them out.
+        expect(
+          d.exercises.map((x) => x.slot.move),
+          containsAll([Move.power, Move.balance]),
+          reason: describe(p),
+        );
         final slots = [
           ...d.exercises.map((x) => x.slot.move),
           ...d.missing.map((s) => s.move),

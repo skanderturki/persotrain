@@ -162,6 +162,18 @@ class Prescription {
     introSets: min(introSets, n),
   );
 
+  Prescription withRest(int seconds) => Prescription(
+    sets: sets,
+    minReps: minReps,
+    maxReps: maxReps,
+    hold: hold,
+    perSide: perSide,
+    rir: rir,
+    rest: seconds,
+    fast: fast,
+    introSets: introSets,
+  );
+
   int setsInWeek(int week) => week <= 2 ? introSets : sets;
 
   /// Seconds of work per set.
@@ -206,7 +218,8 @@ class ProgramDay {
       warmUpMinutes(p) + exercises.fold(0.0, (t, x) => t + x.minutes);
 }
 
-int warmUpMinutes(UserProfile p) => p.older ? 8 : 5;
+/// 5 minutes; for 60+ the quick-step power exercise that follows adds to it.
+int warmUpMinutes(UserProfile p) => 5;
 
 class Program {
   final UserProfile profile;
@@ -237,10 +250,13 @@ const maxWeeklySets = 20.0;
 /// Weekly sets per muscle for the "build muscle" goal (≥10, ACSM 2026).
 double muscleTarget(Experience e) => const [10.0, 12.0, 14.0][e.index];
 
+/// Hard sets per muscle. Light, fast power work and balance holds are not
+/// the hard sets the weekly targets refer to, so they are not counted.
 Map<Muscle, double> weeklySetsOf(List<ProgramDay> days) {
   final w = <Muscle, double>{};
   for (final d in days) {
     for (final x in d.exercises) {
+      if (x.slot.role == Role.power || x.slot.role == Role.balance) continue;
       x.info.muscles.forEach((m, f) => w[m] = (w[m] ?? 0) + f * x.rx.sets);
     }
   }
@@ -412,7 +428,7 @@ Prescription prescribe(Role role, Exercise ex, UserProfile p) {
         minReps: 5,
         maxReps: 5,
         rir: 3,
-        rest: 60,
+        rest: 45,
         fast: true,
       );
     case Role.balance:
@@ -578,25 +594,35 @@ class _Gen {
   }
 
   /// Drop optional exercises until the day fits; mains are never dropped.
+  /// Until the day fits: drop core and accessories, then cut lifts to
+  /// 2 sets (≥2 sets, ACSM 2026), then shorten rests to 60 s (rest length
+  /// did not change strength gains, ACSM 2026), then drop second lifts.
+  /// Main lifts are never dropped.
   void fitTime(ProgramDay day) {
     final budget = p.minutes.toDouble();
     int lastOf(Set<Role> roles) =>
         day.exercises.lastIndexWhere((x) => roles.contains(x.slot.role));
-    var trimmed = false;
-    while (day.minutes(p) > budget) {
-      var i = lastOf({Role.core, Role.accessory});
-      if (i < 0 && !trimmed) {
-        // Keep the movement, cut to 2 sets (≥2 sets, ACSM 2026).
-        trimmed = true;
-        for (final x in day.exercises) {
-          final r = x.slot.role;
-          if ((r == Role.main || r == Role.second) && x.rx.sets > 2) {
-            x.rx = x.rx.withSets(2);
-          }
-        }
-        continue;
+    bool over() => day.minutes(p) > budget + 1e-9;
+    bool lift(PlannedExercise x) =>
+        x.slot.role == Role.main || x.slot.role == Role.second;
+
+    while (over()) {
+      final i = lastOf({Role.core, Role.accessory});
+      if (i < 0) break;
+      day.exercises.removeAt(i);
+    }
+    for (final x in day.exercises) {
+      if (over()) {
+        if (lift(x) && x.rx.sets > 2) x.rx = x.rx.withSets(2);
       }
-      if (i < 0) i = lastOf({Role.second});
+    }
+    for (final x in day.exercises) {
+      if (over()) {
+        if (lift(x) && x.rx.rest > 60) x.rx = x.rx.withRest(60);
+      }
+    }
+    while (over()) {
+      final i = lastOf({Role.second});
       if (i < 0) break;
       day.exercises.removeAt(i);
     }
@@ -717,8 +743,8 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
   };
   if (missing.isNotEmpty) {
     notes.add(
-      'No exercise yet for: ${missing.join(', ')}. '
-      'More home, balance and power exercises are coming.',
+      'No exercise fits your equipment and joints for: '
+      '${missing.join(', ')}.',
     );
   }
   if (p.goal == Goal.muscle) {

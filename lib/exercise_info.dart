@@ -67,6 +67,7 @@ const _m = {Equip.machine};
 const _c = {Equip.cable};
 const _bw = {Equip.bodyweight};
 const _bar = {Equip.bar};
+const _band = {Equip.band};
 
 const exerciseInfo = <String, ExerciseInfo>{
   // Chest
@@ -339,4 +340,80 @@ const exerciseInfo = <String, ExerciseInfo>{
     level: 1,
   ),
   'Side Plank': ExerciseInfo(Move.core, _bw, {Muscle.core: 1}),
+  // Home, balance and power
+  'Bodyweight Squat': ExerciseInfo(
+    Move.squat,
+    _bw,
+    {Muscle.quads: 1, Muscle.glutes: .5},
+    compound: true,
+    stress: {Area.knees},
+  ),
+  'Split Squat': ExerciseInfo(
+    Move.singleLeg,
+    {Equip.bodyweight, Equip.dumbbell},
+    {Muscle.quads: 1, Muscle.glutes: 1},
+    compound: true,
+    stress: {Area.knees},
+  ),
+  'Single-Leg Romanian Deadlift': ExerciseInfo(
+    Move.hinge,
+    {Equip.bodyweight, Equip.dumbbell},
+    {Muscle.hamstrings: 1, Muscle.glutes: 1},
+    compound: true,
+    level: 1,
+  ),
+  'Inverted Row': ExerciseInfo(Move.hPull, _bw, {
+    Muscle.back: 1,
+    Muscle.biceps: .5,
+  }, compound: true),
+  'Band Row': ExerciseInfo(Move.hPull, _band, {
+    Muscle.back: 1,
+    Muscle.biceps: .5,
+  }, compound: true),
+  'Band Pulldown': ExerciseInfo(Move.vPull, _band, {
+    Muscle.back: 1,
+    Muscle.biceps: .5,
+  }, compound: true),
+  'Pike Push-Up': ExerciseInfo(
+    Move.vPush,
+    _bw,
+    {Muscle.shoulders: 1, Muscle.triceps: .5},
+    compound: true,
+    stress: {Area.shoulders, Area.wrists},
+    level: 2,
+  ),
+  'Incline Push-Up': ExerciseInfo(
+    Move.hPush,
+    _bw,
+    {Muscle.chest: 1, Muscle.triceps: .5, Muscle.shoulders: .5},
+    compound: true,
+    stress: {Area.wrists},
+  ),
+  'Band Pull-Apart': ExerciseInfo(Move.isolation, _band, {
+    Muscle.shoulders: 1,
+    Muscle.back: .5,
+  }),
+  'Diamond Push-Up': ExerciseInfo(
+    Move.hPush,
+    _bw,
+    {Muscle.triceps: 1, Muscle.chest: .5},
+    compound: true,
+    stress: {Area.wrists},
+    level: 1,
+  ),
+  'Band Curl': ExerciseInfo(Move.isolation, _band, {Muscle.biceps: 1}),
+  'Fast Sit-to-Stand': ExerciseInfo(
+    Move.power,
+    _bw,
+    {Muscle.quads: 1, Muscle.glutes: .5},
+    stress: {Area.knees},
+  ),
+  'Fast Step-Up': ExerciseInfo(
+    Move.power,
+    _bw,
+    {Muscle.quads: 1, Muscle.glutes: .5},
+    stress: {Area.knees},
+  ),
+  'Single-Leg Stand': ExerciseInfo(Move.balance, _bw, {Muscle.core: 1}),
+  'Heel-to-Toe Walk': ExerciseInfo(Move.balance, _bw, {Muscle.core: 1}),
 };

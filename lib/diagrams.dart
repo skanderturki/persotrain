@@ -709,6 +709,30 @@ class Cable extends Prop {
   }
 }
 
+/// An elastic band: from a fixed [anchor] to each hand, or (with no
+/// anchor) stretched between the hands.
+class Band extends Prop {
+  final Offset? anchor;
+  final double z;
+  const Band({this.anchor, this.z = 0});
+
+  @override
+  Iterable<V3> points(m) => [if (anchor != null) _v(anchor!, z)];
+
+  @override
+  void emit(m, s) {
+    final hn = m[J.handN]!, hf = m[J.handF]!;
+    if (anchor == null) {
+      s.line(hf, hn, s.k.accent, 2.2);
+      return;
+    }
+    final a = _v(anchor!, z);
+    s.line(a, hn, s.k.accent, 1.8);
+    s.line(a, hf, s.k.accent, 1.8);
+    s.ring(a, 2.4, s.k.equip, 1.4);
+  }
+}
+
 class Barbell extends Prop {
   final J at;
   const Barbell({this.at = J.handN});
@@ -1572,5 +1596,113 @@ final Map<String, Diagram> exerciseDiagrams = {
       farArm: [0, 90],
       farArmOut: [64, 0],
     ),
+  ),
+
+  // ---------------- Home, balance and power (weekly program)
+  'Bodyweight Squat': Diagram(
+    anchor: Anchor.ground(J.footN, 50),
+    a: Pose(arm: [90, 90]),
+    b: Pose(torso: 150, arm: [90, 90], leg: [85, -30], legOut: [20, 8]),
+  ),
+  'Split Squat': Diagram(
+    anchor: Anchor.pin(J.hip, _o(47, 64), _o(46, 79)),
+    a: Pose(torso: 178, footN: _o(62, 100), footF: _o(30, 100), farFoot: -60),
+    b: Pose(torso: 176, footN: _o(62, 100), footF: _o(30, 100), farFoot: -60),
+  ),
+  'Single-Leg Romanian Deadlift': Diagram(
+    anchor: Anchor.ground(J.footN, 50),
+    a: Pose(arm: [0, 0], leg: [3, -3], farLeg: [-12, -25]),
+    b: Pose(torso: 100, arm: [0, 0], leg: [12, -5], farLeg: [-80, -80]),
+    props: [Dumbbells(both: false)],
+  ),
+  'Inverted Row': Diagram(
+    anchor: Anchor.pin(J.handN, _o(40, 52)),
+    a: Pose(torso: -110, arm: [180, 180], leg: [70, 70]),
+    b: Pose(torso: -118, arm: [30, 180], leg: [62, 62]),
+    props: [
+      for (final z in [9.0, -9.0]) Post(_o(40, 52), _o(40, 101), z: z),
+      Rod(V3(40, 52, -14), V3(40, 52, 14)),
+    ],
+  ),
+  'Band Row': Diagram(
+    a: Pose(arm: [90, 90]),
+    b: Pose(arm: [-25, 90]),
+    props: [
+      Post(_o(96, 20), _o(96, 101), width: 3),
+      Band(anchor: _o(96, 40)),
+    ],
+  ),
+  'Band Pulldown': Diagram(
+    a: Pose(arm: [160, 165], armOut: [25, 20]),
+    b: Pose(arm: [-15, 170], armOut: [50, 15]),
+    props: [
+      Post(_o(66, -2), _o(78, -2), width: 3),
+      Band(anchor: _o(70, -2)),
+    ],
+  ),
+  'Pike Push-Up': Diagram(
+    anchor: Anchor.pin(J.handN, _o(68, 100)),
+    a: Pose(torso: 50, arm: [50, 50], leg: [-20, -20]),
+    b: Pose(torso: 28, arm: [-35, 45], leg: [-35, -35]),
+  ),
+  'Incline Push-Up': Diagram(
+    anchor: Anchor.ground(J.footN, 15),
+    a: Pose(torso: 135, arm: [0, 0], leg: [-45, -45]),
+    b: Pose(torso: 122, arm: [-110, 25], leg: [-58, -58]),
+    props: [Block(Rect.fromLTRB(60, 72, 84, 101))],
+  ),
+  'Band Pull-Apart': Diagram(
+    yaw: _front,
+    a: Pose(arm: [90, 90], armOut: [12, 12]),
+    b: Pose(arm: [90, 90], armOut: [80, 80]),
+    props: [Band()],
+  ),
+  'Diamond Push-Up': Diagram(
+    yaw: 40,
+    anchor: Anchor.ground(J.footN, 18),
+    a: Pose(torso: 115, arm: [0, 0], armOut: [-8, -8], leg: [-65, -65]),
+    b: Pose(torso: 95, arm: [-120, 15], armOut: [30, -15], leg: [-85, -85]),
+  ),
+  'Fast Sit-to-Stand': Diagram(
+    anchor: Anchor.pin(J.hip, _o(38, 76), _o(54, 55)),
+    a: Pose(torso: 150, arm: [90, 90], feet: _o(58, 100)),
+    b: Pose(arm: [90, 90], feet: _o(58, 100)),
+    props: [Bench(18, 42, 80)],
+  ),
+  'Fast Step-Up': Diagram(
+    anchor: Anchor.pin(J.hip, _o(40, 66), _o(55, 46)),
+    a: Pose(
+      torso: 175,
+      arm: [-20, -10],
+      farArm: [30, 60],
+      footN: _o(57, 80),
+      footF: _o(38, 100),
+    ),
+    b: Pose(
+      torso: 178,
+      arm: [30, 60],
+      farArm: [-20, -10],
+      footN: _o(57, 80),
+      footF: _o(62, 72),
+    ),
+    props: [Block(Rect.fromLTRB(46, 82, 74, 101))],
+  ),
+  'Band Curl': Diagram(
+    a: Pose(arm: [3, 3]),
+    b: Pose(arm: [8, 150]),
+    props: [Band(anchor: _o(50, 100))],
+  ),
+  'Single-Leg Stand': Diagram(
+    yaw: 40,
+    anchor: Anchor.ground(J.footN, 50),
+    a: Pose(armOut: [25, 25], farLeg: [20, -10]),
+    b: Pose(armOut: [30, 30], farLeg: [80, 0]),
+  ),
+  'Heel-to-Toe Walk': Diagram(
+    yaw: 40,
+    anchor: Anchor.ground(J.footN, 50),
+    a: Pose(armOut: [40, 40], leg: [22, 0], farLeg: [-22, -22]),
+    b: Pose(armOut: [40, 40], leg: [-22, -22], farLeg: [22, 0]),
+    props: [Post(_o(10, 100), _o(90, 100), width: 2)],
   ),
 };

@@ -14,6 +14,9 @@ import 'package:persotrain/exercises.dart';
 /// the movement seen from the side, the front, behind-left and above).
 const _sheet = bool.fromEnvironment('DIAGRAM_SHEET');
 
+/// Comma-separated exercise names: render only these, to Only.png.
+const _only = String.fromEnvironment('DIAGRAM_ONLY');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -113,8 +116,16 @@ void main() {
       (0.5, 30, 75),
     ];
     Directory('build/diagrams').createSync(recursive: true);
-    for (final part in bodyParts) {
-      final list = exerciseLibrary.where((e) => e.part == part).toList();
+    final sheets = _only.isNotEmpty
+        ? {'Only': _only.split(',')}
+        : {
+            for (final part in bodyParts)
+              part: [
+                for (final e in exerciseLibrary)
+                  if (e.part == part) e.name,
+              ],
+          };
+    for (final MapEntry(key: part, value: list) in sheets.entries) {
       final rec = ui.PictureRecorder();
       final canvas = Canvas(rec);
       final size = Size(cell * cols.length, cell * list.length);
@@ -131,7 +142,7 @@ void main() {
               ..color = const Color(0xFFDDDDDD),
           );
           DiagramPainter(
-            exerciseDiagrams[list[r].name]!,
+            exerciseDiagrams[list[r]]!,
             AlwaysStoppedAnimation(t),
             ink,
             yaw: yaw,

@@ -126,7 +126,30 @@ const exerciseLibrary = <Exercise>[
   Exercise('Cable Crunch', 'Core', 3, '15'),
   Exercise('Ab Wheel Rollout', 'Core', 3, '10'),
   Exercise('Side Plank', 'Core', 3, '30 s'),
+  // Home, balance and power (used by the weekly program)
+  Exercise('Bodyweight Squat', 'Legs', 3, '15'),
+  Exercise('Split Squat', 'Legs', 3, '10'),
+  Exercise('Single-Leg Romanian Deadlift', 'Legs', 3, '10'),
+  Exercise('Inverted Row', 'Back', 3, '10'),
+  Exercise('Band Row', 'Back', 3, '15'),
+  Exercise('Band Pulldown', 'Back', 3, '15'),
+  Exercise('Pike Push-Up', 'Shoulders', 3, '8'),
+  Exercise('Incline Push-Up', 'Chest', 3, '12'),
+  Exercise('Band Pull-Apart', 'Shoulders', 3, '15'),
+  Exercise('Diamond Push-Up', 'Triceps', 3, '10'),
+  Exercise('Band Curl', 'Biceps', 3, '15'),
+  Exercise('Fast Sit-to-Stand', 'Legs', 3, '5'),
+  Exercise('Fast Step-Up', 'Legs', 3, '5'),
+  Exercise('Single-Leg Stand', 'Core', 2, '30 s'),
+  Exercise('Heel-to-Toe Walk', 'Core', 2, '30 s'),
 ];
+
+/// Exercises the quick workout picks from: power and balance moves are
+/// only used by the weekly program.
+Iterable<Exercise> get quickLibrary => exerciseLibrary.where((e) {
+  final m = exerciseInfo[e.name]?.move;
+  return m != Move.power && m != Move.balance;
+});
 
 /// Picks [count] exercises spread as evenly as possible across [parts].
 List<Exercise> pickWorkout(Set<String> parts, {int count = 10, Random? rng}) {
@@ -134,7 +157,7 @@ List<Exercise> pickWorkout(Set<String> parts, {int count = 10, Random? rng}) {
   final ordered = bodyParts.where(parts.contains).toList();
   final pools = {
     for (final p in ordered)
-      p: exerciseLibrary.where((e) => e.part == p).toList()..shuffle(rng),
+      p: quickLibrary.where((e) => e.part == p).toList()..shuffle(rng),
   };
   final total = pools.values.fold<int>(0, (n, l) => n + l.length);
   final target = min(count, total);
@@ -184,11 +207,11 @@ Exercise? replacementFor(
   final used = workout.map((e) => e.name).toSet();
   final current = workout[index];
   bool free(Exercise e) => !used.contains(e.name);
-  var pool = exerciseLibrary
+  var pool = quickLibrary
       .where((e) => e.part == current.part && free(e))
       .toList();
   if (pool.isEmpty) {
-    pool = exerciseLibrary
+    pool = quickLibrary
         .where((e) => parts.contains(e.part) && free(e))
         .toList();
   }
