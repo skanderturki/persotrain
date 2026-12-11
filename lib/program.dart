@@ -732,3 +732,78 @@ Program generateProgram(UserProfile p, {int seed = 0}) {
   }
   return Program(p, seed, days, notes);
 }
+
+// ------------------------------------------------------------ saved state
+
+/// What is stored on the phone: the answers and seed (the program itself is
+/// regenerated from them), when it started, and which day is next.
+class SavedProgram {
+  final UserProfile profile;
+  final int seed;
+  final DateTime started;
+  final int next;
+
+  /// The user answered yes to a health-check question.
+  final bool needsDoctor;
+
+  const SavedProgram({
+    required this.profile,
+    required this.seed,
+    required this.started,
+    this.next = 0,
+    this.needsDoctor = false,
+  });
+
+  Program get program => generateProgram(profile, seed: seed);
+
+  /// Program week, counted from the start date (week 1 first).
+  int weekOn(DateTime day) => day.difference(started).inDays ~/ 7 + 1;
+
+  SavedProgram copyWith({
+    UserProfile? profile,
+    int? seed,
+    DateTime? started,
+    int? next,
+    bool? needsDoctor,
+  }) => SavedProgram(
+    profile: profile ?? this.profile,
+    seed: seed ?? this.seed,
+    started: started ?? this.started,
+    next: next ?? this.next,
+    needsDoctor: needsDoctor ?? this.needsDoctor,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'profile': profile.toJson(),
+    'seed': seed,
+    'started': started.toIso8601String(),
+    'next': next,
+    'needsDoctor': needsDoctor,
+  };
+
+  factory SavedProgram.fromJson(Map<String, dynamic> j) => SavedProgram(
+    profile: UserProfile.fromJson(j['profile'] as Map<String, dynamic>),
+    seed: j['seed'] as int,
+    started: DateTime.parse(j['started'] as String),
+    next: j['next'] as int? ?? 0,
+    needsDoctor: j['needsDoctor'] as bool? ?? false,
+  );
+}
+
+/// The exercise as the workout player shows it, for a given program week.
+Exercise sessionExercise(PlannedExercise x, int week) {
+  final rx = x.rx;
+  final reps = rx.hold != null
+      ? '${rx.hold} s${rx.perSide ? ' per side' : ''}'
+      : rx.minReps == rx.maxReps
+      ? '${rx.minReps}'
+      : '${rx.minReps}–${rx.maxReps}';
+  return Exercise(
+    x.exercise.name,
+    x.exercise.part,
+    rx.setsInWeek(week),
+    reps,
+    rest: rx.rest,
+    note: rx.effort,
+  );
+}

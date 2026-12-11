@@ -6,17 +6,31 @@ class Exercise {
   final String name;
   final String part;
   final int sets;
-  final String reps; // e.g. "12" or "45 s"
+  final String reps; // e.g. "12", "8–12" or "45 s"
 
-  const Exercise(this.name, this.part, this.sets, this.reps);
+  /// Rest between sets set by a program; otherwise derived from the reps.
+  final int? rest;
+
+  /// Effort cue from a program, e.g. "Stop 2 reps before failure".
+  final String? note;
+
+  const Exercise(
+    this.name,
+    this.part,
+    this.sets,
+    this.reps, {
+    this.rest,
+    this.note,
+  });
 
   String get prescription => '$sets × $reps';
 
-  bool get isHold => reps.endsWith('s');
+  bool get isHold => reps.endsWith(' s') || reps.endsWith('side');
   int get _repCount => int.tryParse(reps) ?? 12;
 
   /// Rest between sets (seconds): heavy, low-rep work needs the longest.
   int get restBetweenSets {
+    if (rest != null) return rest!;
     if (isHold) return 45;
     final r = _repCount;
     if (r <= 6) return 150;

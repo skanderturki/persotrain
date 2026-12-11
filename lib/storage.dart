@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'boxing.dart';
+import 'program.dart';
 
 /// All data lives on-device in SharedPreferences. Nothing leaves the phone.
 class Storage {
@@ -10,6 +11,26 @@ class Storage {
   static const _partsKey = 'selected_parts';
   static const _boxingKey = 'boxing_settings';
   static const _ackKey = 'acknowledged_v1';
+  static const _programKey = 'program';
+
+  static Future<SavedProgram?> loadProgram() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_programKey);
+    if (raw == null) return null;
+    try {
+      return SavedProgram.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null; // unreadable (older format): start again
+    }
+  }
+
+  static Future<void> saveProgram(SavedProgram p) async =>
+      (await SharedPreferences.getInstance()).setString(
+        _programKey,
+        jsonEncode(p.toJson()),
+      );
+
+  static Future<void> clearProgram() async =>
+      (await SharedPreferences.getInstance()).remove(_programKey);
 
   /// The first-start data and health notice was accepted.
   static Future<bool> loadAcknowledged() async =>
