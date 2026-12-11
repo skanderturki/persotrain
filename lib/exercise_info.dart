@@ -268,7 +268,6 @@ const exerciseInfo = <String, ExerciseInfo>{
     {Muscle.hamstrings: 1, Muscle.glutes: .5},
     compound: true,
     stress: {Area.back},
-    level: 1,
   ),
   'Standing Calf Raise': ExerciseInfo(
     Move.isolation,

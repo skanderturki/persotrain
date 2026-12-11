@@ -143,7 +143,7 @@ Equipment shorthand: BB barbell, DB dumbbell, M machine, C cable, BW bodyweight.
 | Walking Lunges | singleLeg | ✔ | DB/BW | knees | 0 | Q 1, G 1 |
 | Leg Extension | isolation | | M | knees | 0 | Q 1 |
 | Leg Curl | isolation | | M | | 0 | H 1 |
-| Romanian Deadlift | hinge | ✔ | BB/DB | back | 1 | H 1, G .5 |
+| Romanian Deadlift | hinge | ✔ | BB/DB | back | 0 | H 1, G .5 |
 | Standing Calf Raise | isolation | | M/BW | | 0 | Ca 1 |
 | Goblet Squat | squat | ✔ | DB | knees | 0 | Q 1, G .5 |
 | Hip Thrust | hinge | ✔ | BB | | 0 | G 1, H .5 |
@@ -222,15 +222,19 @@ Each day is an ordered list of **slots**. A slot is a movement pattern plus a ro
 Multi-joint lifts come first. [ACSM26: lifts done at the start of a session gain more strength; NSCA puts multi-joint lifts before single-joint ones]
 
 ```
-Full body A : squat(main) · hPush(main) · hPull(second) · hinge(second) · vPush(acc) · isolation-arms(acc) · core
-Full body B : hinge(main) · vPull(main) · vPush(second) · singleLeg(second) · hPull(acc) · isolation-shoulders(acc) · core
-Full body C : singleLeg(main) · hPush(main) · vPull(second) · hinge(second) · isolation-arms(acc) · calves(acc) · core
+Full body A : squat(main) · hPush(main) · hPull(second) · hinge(second) · vPush(acc) · isolation-biceps · core
+Full body B : hinge(main) · vPull(main) · hPush(second) · singleLeg(second) · isolation-shoulders · isolation-triceps · core
+Full body C : singleLeg(main) · hPush(main) · vPull(second) · hinge(second) · isolation-shoulders · isolation-biceps · calves
+              (strength goal: squat(main) instead of singleLeg, so the main lifts repeat)
 Upper       : hPush(main) · hPull(main) · vPush(second) · vPull(second) · isolation-shoulders · isolation-biceps · isolation-triceps
 Lower       : squat(main) · hinge(main) · singleLeg(second) · isolation-hamstrings · calves · core
 Push        : vPush(main) · hPush(second) · isolation-chest · isolation-shoulders · isolation-triceps
 Pull        : vPull(main) · hPull(second) · isolation-shoulders(rear) · isolation-biceps · core
 Legs        : hinge(main) · squat(second) · singleLeg(acc) · isolation-quads · calves
 ```
+
+Every full-body day has an upper push, an upper pull, a knee move and a hip move, so
+each muscle is trained on at least 2 days even when short sessions drop the accessories.
 
 Over a week, this covers the four movement groups the authors suggest: upper push, upper
 pull, lower push (squat and single-leg) and lower pull (hinge). The upper body is also split
@@ -240,10 +244,18 @@ into horizontal and vertical, giving six groups in total. [ACSM26, discussion]
 
 A rough time cost per exercise:
 
-`5 min warm-up + Σ sets × (40 s work + rest) + 1 min changeover`
+`warm-up (5 min, 8 min for 60+) + Σ sets × (work + rest) + 30 s changeover`
 
-Slots are dropped from the end of the day, so core and accessory slots go first, until the
-day fits in `minutes`. Main slots are never dropped.
+Work is 40 s a set, 20 s for power sets, and the hold time for timed exercises
+(twice for "per side").
+
+Until the day fits in `minutes`:
+
+1. drop core and accessory slots, from the end of the day;
+2. cut every main and second lift to 2 sets (the paper's minimum);
+3. drop second slots, from the end.
+
+Main slots are never dropped.
 
 Roughly, 30 minutes fits about 4 exercises, 45 minutes about 5–6, and 60 minutes about 7.
 
@@ -255,16 +267,23 @@ For `function` and for ages 60 and over, add **1 power slot** after the warm-up 
 These are the candidates for each slot:
 
 1. **Pattern.** The exercise's pattern matches the slot. For an isolation slot, its
-   prime-mover muscle matches the slot's muscle.
-2. **Equipment.** Every piece of equipment the exercise needs is available.
+   prime-mover muscle matches the slot's muscle. A multi-joint slot also needs its
+   target muscle as prime mover: chest for a horizontal push, shoulders for an overhead
+   push, back for pulls, quads for squats, quads or glutes for single-leg, glutes or
+   hamstrings for hinges. So a close-grip bench press, which is mainly triceps, cannot
+   stand in for a chest press.
+   If no exercise fits, try the related pattern: vertical ↔ horizontal pull,
+   vertical ↔ horizontal push, squat ↔ single-leg.
+2. **Equipment.** The user has one of the pieces of equipment the exercise can be done with.
 3. **Level.** The exercise's level is at most the user's experience. For ages 70 and over,
    the level is capped at 1. [conv]
 4. **Stress.** The exercise puts no stress on an area the user avoids. If nothing is
-   left, fall back to the gentlest exercise with the same pattern (machine or
-   bodyweight). If there is still nothing, drop the slot and show a note.
-5. **Main slots.** `main` slots prefer multi-joint, free-weight or machine lifts that can
-   be loaded heavy.
-6. **Variety.** The same exercise is not used twice in a week, except main lifts for
+   left, the slot stays empty and the program shows a note. An avoided joint is never
+   loaded.
+5. **Main slots.** `main` slots prefer lifts that can be loaded heavy with the user's
+   equipment (barbell, dumbbell, machine or cable). For the `strength` goal they prefer
+   barbell lifts.
+6. **Variety.** Never the same exercise twice in a day. The same exercise is not used twice in a week if another fits, except main lifts for
    the `strength` goal. Those repeat 2× a week because skill and strength are specific
    to the lift. [ACSM26 specificity principle; conv]
 
@@ -275,11 +294,11 @@ each card then re-runs this same filtering, so a swap always stays valid.
 
 | Goal | Main slots | Other slots | Effort | Rest |
 |---|---|---|---|---|
-| `strength` | 3 sets × 4–6 reps (heavy, about 80–85% of one-rep max) | 2–3 × 8–12 | 2 reps in reserve (stop 2 short of failure) | 2–3 min main, 1.5 min others |
-| `muscle` | 3 × 6–10 | 3 × 10–15 | 1–3 reps in reserve | 1.5–2 min |
-| `health` | 2 × 8–12 | 2 × 10–15 | 2–3 reps in reserve | 1–1.5 min |
-| `function` | 2 × 8–12 | 2 × 10–15 | 3 reps in reserve | 1–1.5 min |
-| Power slot | 3 × 5, moving as fast as possible with control, light or moderate load | | stop well before slowing down | 1–1.5 min |
+| `strength` | 3 sets × 4–6 reps (heavy, about 80–85% of one-rep max) | 3 × 8–12 (second), 2 × 8–12 (accessory) | 2 reps in reserve (stop 2 short of failure) | 2 min main, 75 s others |
+| `muscle` | 3 × 6–10 | 3 × 10–15 | 2 reps in reserve | 90 s main, 60 s others |
+| `health` | 2 × 8–12 | 2 × 10–15 | 2 reps in reserve | 75 s main, 60 s others |
+| `function` | 2 × 8–12 | 2 × 10–15 | 3 reps in reserve | 75 s main, 60 s others |
+| Power slot | 3 × 5, moving as fast as possible with control, light or moderate load | | stop well before slowing down | 60 s |
 | Balance slot | 2–3 × 30 s per side | | | 30 s |
 
 Where these come from:
@@ -307,8 +326,8 @@ The app adds up the fractional sets for each muscle across the week (section 2).
 
 | Goal | Target sets per muscle per week |
 |---|---|
-| `muscle` | new 10 · some 12–14 · experienced 14–18 · never above 20 |
-| `strength` | at least 6 on the muscles of the main lifts. Volume past 2–3 sets per exercise adds little |
+| `muscle` | new 10 · some 12 · experienced 14 (starting targets) · never above 20 |
+| `strength` | no sets added: 2–3 sets per exercise, more adds little |
 | `health` / `function` | every major muscle trained at least once (≥ 2 sets) on at least 2 days a week |
 
 The `muscle` targets come from [ACSM26]: 10 or more sets per week, levelling off at about
